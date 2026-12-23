@@ -91,6 +91,7 @@
       overflow-y: auto;
       scrollbar-width: none;
       caret-color: #ffffff;
+      font-family: 'Inter', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
     }
     #composer-editable::-webkit-scrollbar {
       display: none;
@@ -101,9 +102,11 @@
       pointer-events: none;
     }
 
-    /* Seletor de emojis flutuante sem caixa */
+    /* Seletor de emojis flutuante com contraste garantido */
     #emoji-drawer {
-      background: transparent;
+      background: linear-gradient(to top, rgba(3, 7, 18, 0.72), rgba(3, 7, 18, 0.25));
+      backdrop-filter: blur(10px);
+      border-radius: 18px;
       border: none;
       box-shadow: none;
     }
@@ -114,16 +117,25 @@
       display: none;
     }
     .emoji-btn {
+      font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
       font-size: 22px;
-      line-height: 1.2;
+      line-height: 1;
+      min-width: 36px;
+      height: 36px;
       padding: 4px 6px;
       border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.06);
       transition: transform 0.14s ease, background 0.14s ease;
       flex: 0 0 auto;
+      flex-shrink: 0;
     }
     .emoji-btn:hover, .emoji-btn:active {
-      transform: scale(1.25);
-      background: rgba(255, 255, 255, 0.12);
+      transform: scale(1.2);
+      background: rgba(255, 255, 255, 0.18);
     }
 
     /* Miniatura de foto bem pequena enviada/recebida */
@@ -347,11 +359,11 @@
 
     <!-- Lista de mensagens flutuantes da conversa individual ativa -->
     <div id="messages-scroll" class="flex-1 overflow-y-auto px-7 py-4">
-      <div id="messages-list" class="flex flex-col gap-4 max-w-2xl mx-auto"></div>
+      <div id="messages-list" class="w-full flex flex-col gap-4 max-w-2xl mx-auto"></div>
     </div>
 
-    <!-- Seletor de emojis flutuante (sem caixa, sem borda, sem fundo) -->
-    <div id="emoji-drawer" class="hidden shrink-0 px-6 pb-1 max-w-2xl w-full mx-auto">
+    <!-- Seletor de emojis flutuante -->
+    <div id="emoji-drawer" class="hidden shrink-0 px-4 py-2 mb-1 max-w-2xl w-full mx-auto">
       <div id="emoji-categories" class="flex items-center gap-4 text-[11px] uppercase tracking-wider mb-1.5 overflow-x-auto emoji-strip floating-text"></div>
       <div id="emoji-panel" class="flex items-center gap-1.5 overflow-x-auto emoji-strip py-1"></div>
     </div>
@@ -606,17 +618,26 @@
         return `pair_${emailKey(pair[0])}__${emailKey(pair[1])}`;
       }
 
-      const defaultMeta = {
-        wallpaper: 'aurora',
-        customWallpaperDataUrl: null,
-        profiles: {
-          self: {
-            name: '',
-            email: '',
-            avatar: 'https://placehold.co/96x96/1e293b/f8fafc?text=EU'
+      function makeDefaultMeta() {
+        return {
+          wallpaper: 'aurora',
+          customWallpaperDataUrl: null,
+          profiles: {
+            self: {
+              name: '',
+              email: '',
+              avatar: 'https://placehold.co/96x96/1e293b/f8fafc?text=EU'
+            }
           }
-        }
-      };
+        };
+      }
+
+      function sanitizeAvatarForCloud(avatar) {
+        const val = String(avatar || '').trim();
+        if (!val) return null;
+        if (val.startsWith('https://') || val.startsWith('http://')) return val.slice(0, 2048);
+        return null;
+      }
 
       function loadJSON(key, fallback) {
         try {
@@ -631,7 +652,7 @@
         try {
           localStorage.setItem(key, JSON.stringify(value));
         } catch {
-          // Ignora falha de cota local
+          // Ignora falha de cota local (ex.: imagem base64 grande)
         }
       }
 
@@ -643,7 +664,7 @@
       let unsubThreads = null;
       let unsubMessages = null;
 
-      let metaState = structuredClone(defaultMeta);
+      let metaState = makeDefaultMeta();
       let participants = [];
       let threads = [];
       let activeThreadId = null;
@@ -720,7 +741,7 @@
       }
 
       function getSelfProfile() {
-        return metaState.profiles?.self || defaultMeta.profiles.self;
+        return metaState.profiles?.self || makeDefaultMeta().profiles.self;
       }
 
       function getActiveThread() {
@@ -747,6 +768,7 @@
         const selfProf = getSelfProfile();
         const activeThread = getActiveThread();
         const myThreads = getMyThreads();
+        const fallbackSelfAvatar = makeDefaultMeta().profiles.self.avatar;
 
         const peerEmail = activeThread?.peerEmail || 'aguardando@email.com';
         const peerName = activeThread?.peerName || (activeThread ? peerEmail.split('@')[0] : 'Escolha um e-mail');
@@ -755,7 +777,7 @@
         visitorName.textContent = peerName;
         visitorEmail.textContent = activeThread ? peerEmail : 'Toque para abrir conversa 1:1';
 
-        selfAvatar.src = selfProf.avatar || defaultMeta.profiles.self.avatar;
+        selfAvatar.src = selfProf.avatar || fallbackSelfAvatar;
         selfName.textContent = selfProf.name || (selfProf.email ? selfProf.email.split('@')[0] : 'Participante');
         selfEmail.textContent = selfProf.email || '';
 
@@ -819,30 +841,35 @@
       async function registerParticipant(email, name = '', avatar = '') {
         const cleanEmail = normalizeEmail(email);
         if (!isValidEmail(cleanEmail)) return null;
-        const record = {
+        const fallbackAvatar = `https://placehold.co/96x96/0f766e/f8fafc?text=${encodeURIComponent(cleanEmail.slice(0, 2).toUpperCase())}`;
+        const localRecord = {
           id: emailKey(cleanEmail),
           email: cleanEmail,
           name: (name || cleanEmail.split('@')[0]).slice(0, 80),
-          avatar: avatar || `https://placehold.co/96x96/0f766e/f8fafc?text=${encodeURIComponent(cleanEmail.slice(0, 2).toUpperCase())}`,
+          avatar: avatar || fallbackAvatar,
           lastSeen: Date.now()
         };
 
         const idx = participants.findIndex((p) => p.email === cleanEmail);
         if (idx >= 0) {
-          participants[idx] = { ...participants[idx], ...record };
+          participants[idx] = { ...participants[idx], ...localRecord };
         } else {
-          participants.push(record);
+          participants.push(localRecord);
         }
         saveJSON(LOCAL_KEYS.participants, participants);
 
         if (!isLocalPreview && currentUser) {
           try {
-            await setDoc(participantDocRef(cleanEmail), record, { merge: true });
+            const cloudRecord = {
+              ...localRecord,
+              avatar: sanitizeAvatarForCloud(avatar) || fallbackAvatar
+            };
+            await setDoc(participantDocRef(cleanEmail), cloudRecord, { merge: true });
           } catch (err) {
             console.warn('Erro ao registrar participante:', err);
           }
         }
-        return record;
+        return localRecord;
       }
 
       async function openPairThreadWithEmail(peerEmail, peerName = '', previewText = '', previewTime = '') {
@@ -885,7 +912,10 @@
 
         if (!isLocalPreview && currentUser) {
           try {
-            await setDoc(threadDocRef(threadId), record, { merge: true });
+            await setDoc(threadDocRef(threadId), {
+              ...record,
+              peerAvatar: sanitizeAvatarForCloud(peerAvatar)
+            }, { merge: true });
           } catch (err) {
             console.warn('Erro ao salvar conversa 1:1:', err);
           }
@@ -894,7 +924,14 @@
       }
 
       async function syncMetaConfig() {
-        saveJSON(LOCAL_KEYS.meta, metaState);
+        const metaToSave = {
+          wallpaper: WALLPAPERS[metaState.wallpaper] ? metaState.wallpaper : 'aurora',
+          customWallpaperDataUrl: metaState.customWallpaperDataUrl || null,
+          profiles: {
+            self: { ...getSelfProfile() }
+          }
+        };
+        saveJSON(LOCAL_KEYS.meta, metaToSave);
         applyWallpaper();
         renderHeaderAndEdges();
 
@@ -905,14 +942,13 @@
 
         if (isLocalPreview || !currentUser) return;
 
-        const safeWallpaper = WALLPAPERS[metaState.wallpaper] ? metaState.wallpaper : 'aurora';
         const payload = {
-          wallpaper: safeWallpaper,
+          wallpaper: metaToSave.wallpaper,
           profiles: {
             self: {
               name: String(selfProf.name || selfProf.email?.split('@')[0] || 'Participante').slice(0, 80),
               email: normalizeEmail(selfProf.email || '').slice(0, 160),
-              avatar: selfProf.avatar || null
+              avatar: sanitizeAvatarForCloud(selfProf.avatar)
             }
           },
           updatedBy: currentUser.uid
@@ -987,11 +1023,19 @@
         }
 
         isLocalPreview = localMode;
-        metaState = loadJSON(LOCAL_KEYS.meta, structuredClone(defaultMeta));
-        metaState.profiles.self = {
-          name: (name || metaState.profiles?.self?.name || cleanEmail.split('@')[0]).slice(0, 80),
-          email: cleanEmail,
-          avatar: avatar || metaState.profiles?.self?.avatar || defaultMeta.profiles.self.avatar
+        const loadedMeta = loadJSON(LOCAL_KEYS.meta, makeDefaultMeta());
+        metaState = {
+          ...makeDefaultMeta(),
+          ...loadedMeta,
+          profiles: {
+            self: {
+              ...makeDefaultMeta().profiles.self,
+              ...(loadedMeta?.profiles?.self || {}),
+              name: (name || loadedMeta?.profiles?.self?.name || cleanEmail.split('@')[0]).slice(0, 80),
+              email: cleanEmail,
+              avatar: avatar || loadedMeta?.profiles?.self?.avatar || makeDefaultMeta().profiles.self.avatar
+            }
+          }
         };
 
         participants = loadJSON(LOCAL_KEYS.participants, []);
@@ -1079,15 +1123,17 @@
         const userName = user.displayName || userEmail.split('@')[0] || 'Participante';
 
         getDoc(metaDocRef()).then(async (snap) => {
-          const prevSelf = metaState.profiles?.self || defaultMeta.profiles.self;
+          const prevSelf = getSelfProfile();
           metaState.profiles.self = {
             name: prevSelf.name || userName,
             email: userEmail || prevSelf.email,
-            avatar: prevSelf.avatar || user.photoURL || defaultMeta.profiles.self.avatar
+            avatar: prevSelf.avatar || user.photoURL || makeDefaultMeta().profiles.self.avatar
           };
           if (snap.exists()) {
             const d = snap.data();
-            metaState.wallpaper = WALLPAPERS[d.wallpaper] ? d.wallpaper : 'aurora';
+            if (!metaState.customWallpaperDataUrl) {
+              metaState.wallpaper = WALLPAPERS[d.wallpaper] ? d.wallpaper : 'aurora';
+            }
           }
           await syncMetaConfig();
         }).catch(() => {
@@ -1100,7 +1146,9 @@
           (snap) => {
             if (!snap.exists()) return;
             const d = snap.data();
-            metaState.wallpaper = WALLPAPERS[d.wallpaper] ? d.wallpaper : 'aurora';
+            if (!metaState.customWallpaperDataUrl) {
+              metaState.wallpaper = WALLPAPERS[d.wallpaper] ? d.wallpaper : 'aurora';
+            }
             saveJSON(LOCAL_KEYS.meta, metaState);
             applyWallpaper();
             renderHeaderAndEdges();
@@ -1153,10 +1201,10 @@
           isLocalPreview = false;
           const userEmail = normalizeEmail(user.email || '');
           metaState.profiles.self = {
-            ...(metaState.profiles?.self || defaultMeta.profiles.self),
-            name: user.displayName || metaState.profiles?.self?.name || userEmail.split('@')[0],
+            ...getSelfProfile(),
+            name: user.displayName || getSelfProfile().name || userEmail.split('@')[0],
             email: userEmail,
-            avatar: user.photoURL || metaState.profiles?.self?.avatar || defaultMeta.profiles.self.avatar
+            avatar: getSelfProfile().avatar || user.photoURL || makeDefaultMeta().profiles.self.avatar
           };
           authScreen.classList.add('hidden');
           appEl.classList.remove('hidden');
@@ -1216,7 +1264,7 @@
           }`;
 
           const avatar = document.createElement('img');
-          avatar.src = t.peerAvatar || defaultMeta.profiles.self.avatar;
+          avatar.src = t.peerAvatar || makeDefaultMeta().profiles.self.avatar;
           avatar.alt = t.peerEmail;
           avatar.className = 'w-10 h-10 rounded-full object-cover shrink-0';
 
@@ -1292,10 +1340,21 @@
         }
       };
 
+      function isOutgoingMessage(msg, myEmail, peerEmail) {
+        if (msg.side === 'incoming') return false;
+        if (msg.side === 'outgoing') return true;
+        const sender = normalizeEmail(msg.senderEmail);
+        if (sender && myEmail) return sender === myEmail;
+        if (sender && peerEmail) return sender !== peerEmail;
+        if (currentUser?.uid && msg.uid && !isLocalPreview) return msg.uid === currentUser.uid;
+        return true;
+      }
+
       function renderMessages() {
         messagesList.innerHTML = '';
-        const myEmail = normalizeEmail(getSelfProfile().email);
+        const myEmail = normalizeEmail(getSelfProfile().email || currentUser?.email || '');
         const activeThread = getActiveThread();
+        const peerEmail = normalizeEmail(activeThread?.peerEmail || '');
 
         if (!activeThread) {
           const empty = document.createElement('div');
@@ -1314,12 +1373,14 @@
         }
 
         messages.forEach((msg) => {
-          const isOutgoing = normalizeEmail(msg.senderEmail) === myEmail || (!msg.senderEmail && msg.side === 'outgoing');
+          const isOutgoing = isOutgoingMessage(msg, myEmail, peerEmail);
           const row = document.createElement('div');
-          row.className = `flex flex-col max-w-[85%] ${isOutgoing ? 'self-end items-end' : 'self-start items-start'}`;
+          row.className = `flex flex-col max-w-[82%] ${isOutgoing ? 'ml-auto items-end' : 'mr-auto items-start'}`;
 
           const metaLine = document.createElement('div');
-          metaLine.className = 'text-[10px] tracking-wider text-white/45 mb-0.5 floating-text flex items-center gap-2';
+          metaLine.className = `text-[10px] tracking-wider mb-0.5 floating-text flex items-center gap-2 ${
+            isOutgoing ? 'text-white/55' : 'text-cyan-200/75'
+          }`;
           metaLine.textContent = `${msg.senderEmail ? `${msg.senderEmail} · ` : ''}${msg.time || ''}${msg.edited ? ' · editada' : ''}`;
           row.appendChild(metaLine);
 
@@ -1412,7 +1473,9 @@
 
           if (msg.text) {
             const textEl = document.createElement('div');
-            textEl.className = `text-[15px] leading-relaxed text-white floating-text cursor-pointer hover:opacity-90 ${isOutgoing ? 'text-right' : 'text-left'}`;
+            textEl.className = `text-[15px] leading-relaxed text-white floating-text cursor-pointer hover:opacity-90 break-words ${
+              isOutgoing ? 'text-right' : 'text-left text-cyan-50'
+            }`;
             textEl.textContent = msg.text;
             textEl.title = 'Toque para editar ou excluir';
             textEl.onclick = () => {
@@ -1462,7 +1525,7 @@
 
         const record = {
           uid: currentUser?.uid || 'local-user',
-          senderEmail: senderEmail || (side === 'incoming' ? activeThread.peerEmail : selfEmail),
+          senderEmail: normalizeEmail(senderEmail || (side === 'incoming' ? activeThread.peerEmail : selfEmail)),
           threadId: activeThread.id,
           side,
           text: cleanText,
@@ -1506,7 +1569,7 @@
         const text = composer.innerText.trim();
         if (!text) return;
         composer.innerHTML = '';
-        await sendPayload({ text });
+        await sendPayload({ text, side: 'outgoing' });
       };
 
       composer.addEventListener('keydown', (e) => {
@@ -1533,11 +1596,11 @@
           if (!dataUrl) continue;
           const isImage = file.type.startsWith('image/');
           if (isImage && dataUrl.length <= 700000) {
-            await sendPayload({ text: '', image: dataUrl, fileName: file.name, fileType: file.type });
+            await sendPayload({ text: '', image: dataUrl, fileName: file.name, fileType: file.type, side: 'outgoing' });
           } else if (dataUrl.startsWith('https://')) {
-            await sendPayload({ text: '', fileName: file.name, fileUrl: dataUrl, fileType: file.type });
+            await sendPayload({ text: '', fileName: file.name, fileUrl: dataUrl, fileType: file.type, side: 'outgoing' });
           } else {
-            await sendPayload({ text: `Arquivo: ${file.name}`, fileName: file.name, fileUrl: dataUrl, fileType: file.type });
+            await sendPayload({ text: `Arquivo: ${file.name}`, fileName: file.name, fileUrl: dataUrl, fileType: file.type, side: 'outgoing' });
           }
         }
         fileInput.value = '';
@@ -1563,14 +1626,31 @@
         showToast(`Recebido de ${activeThread.peerEmail}`);
       };
 
-      // Emojis flutuantes sem caixa
+      function insertEmojiAtComposer(emoji) {
+        composer.focus();
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0 && composer.contains(sel.anchorNode)) {
+          const range = sel.getRangeAt(0);
+          range.deleteContents();
+          const textNode = document.createTextNode(emoji);
+          range.insertNode(textNode);
+          range.setStartAfter(textNode);
+          range.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        } else {
+          composer.appendChild(document.createTextNode(emoji));
+        }
+      }
+
+      // Emojis flutuantes
       function renderEmojis() {
         emojiCategoriesEl.innerHTML = '';
         Object.keys(EMOJI_CATEGORIES).forEach((cat) => {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.textContent = cat;
-          btn.className = cat === activeEmojiCategory ? 'text-white font-semibold shrink-0' : 'text-white/50 hover:text-white/80 shrink-0';
+          btn.className = cat === activeEmojiCategory ? 'text-white font-semibold shrink-0' : 'text-white/55 hover:text-white/85 shrink-0';
           btn.onclick = () => {
             activeEmojiCategory = cat;
             renderEmojis();
@@ -1584,10 +1664,7 @@
           btn.type = 'button';
           btn.textContent = emoji;
           btn.className = 'emoji-btn';
-          btn.onclick = () => {
-            composer.focus();
-            document.execCommand('insertText', false, emoji);
-          };
+          btn.onclick = () => insertEmojiAtComposer(emoji);
           emojiPanelEl.appendChild(btn);
         });
       }
@@ -1623,6 +1700,7 @@
       const profilePhotoUrl = document.getElementById('profile-photo-url');
       const profileNameInput = document.getElementById('profile-name-input');
       const profileEmailInput = document.getElementById('profile-email-input');
+      const saveProfileBtn = document.getElementById('save-profile-btn');
 
       function closeProfileModal() {
         profileModal.classList.add('hidden');
@@ -1631,7 +1709,7 @@
 
       document.getElementById('open-profile-btn').onclick = () => {
         const selfProf = getSelfProfile();
-        profilePreviewImg.src = selfProf.avatar || defaultMeta.profiles.self.avatar;
+        profilePreviewImg.src = selfProf.avatar || makeDefaultMeta().profiles.self.avatar;
         profilePhotoUrl.value = (selfProf.avatar || '').startsWith('https://') ? selfProf.avatar : '';
         profileNameInput.value = selfProf.name || '';
         profileEmailInput.value = selfProf.email || '';
@@ -1654,27 +1732,36 @@
         if (profilePhotoUrl.value.trim()) profilePreviewImg.src = profilePhotoUrl.value.trim();
       };
 
-      document.getElementById('save-profile-btn').onclick = async () => {
+      saveProfileBtn.onclick = async () => {
         const nextEmail = normalizeEmail(profileEmailInput.value);
         if (!isValidEmail(nextEmail)) {
           showToast('Informe um e-mail válido');
           return;
         }
         const nextName = (profileNameInput.value.trim() || nextEmail.split('@')[0]).slice(0, 80);
-        metaState.profiles.self = {
-          name: nextName,
-          email: nextEmail,
-          avatar: profilePreviewImg.src || defaultMeta.profiles.self.avatar
-        };
-        if (currentUser && nextName) {
-          try { await updateProfile(currentUser, { displayName: nextName }); } catch {}
+        const typedUrl = profilePhotoUrl.value.trim();
+        const nextAvatar = typedUrl || profilePreviewImg.src || makeDefaultMeta().profiles.self.avatar;
+
+        saveProfileBtn.disabled = true;
+        try {
+          metaState.profiles.self = {
+            name: nextName,
+            email: nextEmail,
+            avatar: nextAvatar
+          };
+          if (currentUser && nextName) {
+            try { await updateProfile(currentUser, { displayName: nextName }); } catch {}
+          }
+          await syncMetaConfig();
+          const myThreads = getMyThreads();
+          activeThreadId = myThreads[0]?.id || null;
+          saveJSON(LOCAL_KEYS.activeThreadId, activeThreadId);
+          attachThreadMessagesListener(activeThreadId);
+          closeProfileModal();
+          showToast('Perfil salvo');
+        } finally {
+          saveProfileBtn.disabled = false;
         }
-        await syncMetaConfig();
-        const myThreads = getMyThreads();
-        activeThreadId = myThreads[0]?.id || null;
-        attachThreadMessagesListener(activeThreadId);
-        closeProfileModal();
-        showToast('Perfil salvo');
       };
 
       // Papéis de parede modal
@@ -1733,7 +1820,17 @@
       };
 
       // Inicialização visual
-      metaState = loadJSON(LOCAL_KEYS.meta, structuredClone(defaultMeta));
+      const loadedInitMeta = loadJSON(LOCAL_KEYS.meta, makeDefaultMeta());
+      metaState = {
+        ...makeDefaultMeta(),
+        ...loadedInitMeta,
+        profiles: {
+          self: {
+            ...makeDefaultMeta().profiles.self,
+            ...(loadedInitMeta?.profiles?.self || {})
+          }
+        }
+      };
       participants = loadJSON(LOCAL_KEYS.participants, []);
       threads = loadJSON(LOCAL_KEYS.threads, []);
       applyWallpaper();
