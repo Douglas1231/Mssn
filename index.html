@@ -1,0 +1,1219 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chat Flutuante Full-Screen</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* Viewport full-screen travado mobile-first sem rolagem horizontal */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #030712;
+      color: #ffffff;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Camada de papel de parede persistente */
+    #wallpaper-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-size: cover;
+      background-position: center;
+      transition: background-image 0.35s ease, background 0.35s ease;
+    }
+
+    /* Véu sutil de contraste para escrita flutuante sem balões */
+    #contrast-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.56) 100%);
+    }
+
+    /* Sombra flutuante de alto contraste */
+    .floating-text {
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.78), 0 0 2px rgba(0, 0, 0, 0.9);
+    }
+
+    /* Nomes discretos nas bordas esquerda e direita */
+    .edge-name {
+      position: fixed;
+      top: 50%;
+      z-index: 10;
+      pointer-events: none;
+      writing-mode: vertical-rl;
+      font-size: 10px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.34);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+      user-select: none;
+    }
+    .edge-name-left {
+      left: 6px;
+      transform: translateY(-50%) rotate(180deg);
+    }
+    .edge-name-right {
+      right: 6px;
+      transform: translateY(-50%);
+    }
+
+    /* Área de mensagens flutuantes sem bordas nem balões */
+    #messages-scroll {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    #messages-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Campo de digitação totalmente flutuante (sem caixa, sem borda, sem fundo) */
+    #composer-editable {
+      outline: none;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      max-height: 112px;
+      overflow-y: auto;
+      scrollbar-width: none;
+      caret-color: #ffffff;
+    }
+    #composer-editable::-webkit-scrollbar {
+      display: none;
+    }
+    #composer-editable:empty::before {
+      content: attr(data-placeholder);
+      color: rgba(255, 255, 255, 0.52);
+      pointer-events: none;
+    }
+
+    /* Seletor de emojis flutuante sem caixa */
+    #emoji-drawer {
+      background: transparent;
+      border: none;
+      box-shadow: none;
+    }
+    .emoji-strip {
+      scrollbar-width: none;
+    }
+    .emoji-strip::-webkit-scrollbar {
+      display: none;
+    }
+    .emoji-btn {
+      font-size: 22px;
+      line-height: 1.2;
+      padding: 4px 6px;
+      border-radius: 10px;
+      transition: transform 0.14s ease, background 0.14s ease;
+      flex: 0 0 auto;
+    }
+    .emoji-btn:hover, .emoji-btn:active {
+      transform: scale(1.25);
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Miniatura de foto bem pequena enviada/recebida */
+    .photo-thumb {
+      width: 52px;
+      height: 52px;
+      object-fit: cover;
+      border-radius: 10px;
+      cursor: zoom-in;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+    }
+    .photo-thumb:hover {
+      transform: scale(1.06);
+    }
+
+    /* Abas flutuantes de autenticação */
+    .auth-tab.is-active {
+      color: #ffffff;
+      border-bottom: 2px solid #ffffff;
+    }
+    .auth-tab:not(.is-active) {
+      color: rgba(255, 255, 255, 0.52);
+      border-bottom: 2px solid transparent;
+    }
+  </style>
+</head>
+<body>
+  <!-- Papel de parede persistente -->
+  <div id="wallpaper-layer"></div>
+  <div id="contrast-veil"></div>
+
+  <!-- Toast discreto (substitui alert/confirm) -->
+  <div
+    id="toast"
+    class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 -translate-y-2 text-xs tracking-wide text-white px-3.5 py-1.5 rounded-full bg-black/55 backdrop-blur-md transition-all duration-200"
+  ></div>
+
+  <!-- TELA DE AUTENTICAÇÃO FLUTUANTE (ABAS ENTRAR / CADASTRAR) -->
+  <section id="auth-screen" class="fixed inset-0 z-40 flex flex-col items-center justify-center px-6 bg-black/45 backdrop-blur-xl">
+    <div class="w-full max-w-xs space-y-6">
+      <div class="text-center space-y-1">
+        <h1 class="text-2xl font-light tracking-wide text-white floating-text">Chat Flutuante</h1>
+        <p id="auth-subtitle" class="text-xs text-white/65 floating-text">Acesse sua sala sincronizada</p>
+      </div>
+
+      <!-- Abas flutuantes -->
+      <div class="flex items-center justify-center gap-7 border-b border-white/15 pb-1" role="tablist">
+        <button id="tab-signin" type="button" role="tab" aria-selected="true" class="auth-tab is-active pb-2 text-sm font-medium transition">
+          Entrar
+        </button>
+        <button id="tab-signup" type="button" role="tab" aria-selected="false" class="auth-tab pb-2 text-sm font-medium transition">
+          Cadastrar
+        </button>
+      </div>
+
+      <form id="auth-form" class="space-y-4">
+        <div id="signup-name-field" class="hidden">
+          <input
+            id="auth-name"
+            type="text"
+            maxlength="60"
+            placeholder="Seu nome"
+            class="w-full bg-transparent border-b border-white/25 py-2.5 text-sm text-white placeholder-white/45 focus:outline-none focus:border-white floating-text"
+          />
+        </div>
+
+        <input
+          id="auth-email"
+          type="email"
+          required
+          autocomplete="email"
+          placeholder="E-mail"
+          class="w-full bg-transparent border-b border-white/25 py-2.5 text-sm text-white placeholder-white/45 focus:outline-none focus:border-white floating-text"
+        />
+
+        <input
+          id="auth-password"
+          type="password"
+          required
+          minlength="6"
+          autocomplete="current-password"
+          placeholder="Senha (mín. 6 caracteres)"
+          class="w-full bg-transparent border-b border-white/25 py-2.5 text-sm text-white placeholder-white/45 focus:outline-none focus:border-white floating-text"
+        />
+
+        <input
+          id="auth-room"
+          type="text"
+          value="sala-principal"
+          pattern="[a-zA-Z0-9_-]{3,64}"
+          title="3 a 64 caracteres: letras, números, _ ou -"
+          placeholder="Código da sala"
+          class="w-full bg-transparent border-b border-white/20 py-2 text-xs text-white/85 placeholder-white/40 focus:outline-none focus:border-white/70 floating-text"
+        />
+
+        <p id="auth-error" class="text-xs text-rose-300 min-h-[16px] text-center floating-text"></p>
+
+        <button
+          id="auth-submit-btn"
+          type="submit"
+          class="w-full py-2.5 rounded-full bg-white text-slate-950 text-xs font-semibold tracking-wider uppercase hover:bg-white/90 active:scale-[0.99] transition"
+        >
+          Entrar
+        </button>
+      </form>
+
+      <div class="text-center">
+        <button
+          id="local-preview-btn"
+          type="button"
+          class="text-[11px] text-white/60 hover:text-white underline underline-offset-4 floating-text transition"
+        >
+          Continuar em modo local sem login
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- APLICAÇÃO PRINCIPAL FULL-SCREEN -->
+  <main id="app" class="hidden relative z-10 w-full h-dvh flex flex-col overflow-hidden">
+    <!-- Nomes discretos nas bordas esquerda e direita -->
+    <div id="edge-left-name" class="edge-name edge-name-left">Contato</div>
+    <div id="edge-right-name" class="edge-name edge-name-right">Usuário</div>
+
+    <!-- Cabeçalho: SOMENTE avatar, nome e e-mail + gatilhos discretos -->
+    <header class="shrink-0 flex items-center justify-between px-5 pt-4 pb-3 bg-gradient-to-b from-black/55 to-transparent">
+      <button id="open-profile-btn" type="button" class="flex items-center gap-3 text-left min-w-0 group">
+        <img
+          id="header-avatar"
+          src="https://placehold.co/96x96/1e293b/f8fafc?text=EU"
+          alt="Avatar"
+          onerror="this.src='https://placehold.co/96x96/1e293b/f8fafc?text=EU'"
+          class="w-10 h-10 rounded-full object-cover shrink-0 ring-1 ring-white/30 group-hover:ring-white/70 transition"
+        />
+        <div class="min-w-0">
+          <div id="header-name" class="text-sm font-medium text-white truncate floating-text">Usuário</div>
+          <div id="header-email" class="text-[11px] text-white/65 truncate floating-text">email@exemplo.com</div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          id="open-wallpaper-btn"
+          type="button"
+          title="Papéis de parede"
+          class="p-2.5 rounded-full text-white/75 hover:text-white hover:bg-white/10 transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </button>
+        <button
+          id="simulate-receive-btn"
+          type="button"
+          title="Simular recebimento"
+          class="p-2.5 rounded-full text-white/75 hover:text-white hover:bg-white/10 transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+          </svg>
+        </button>
+        <button
+          id="logout-header-btn"
+          type="button"
+          title="Sair"
+          class="p-2.5 rounded-full text-white/70 hover:text-rose-300 hover:bg-white/10 transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Lista de mensagens flutuantes -->
+    <div id="messages-scroll" class="flex-1 overflow-y-auto px-7 py-4">
+      <div id="messages-list" class="flex flex-col gap-4 max-w-2xl mx-auto"></div>
+    </div>
+
+    <!-- Seletor de emojis flutuante (sem caixa, sem borda, sem fundo) -->
+    <div id="emoji-drawer" class="hidden shrink-0 px-6 pb-1 max-w-2xl w-full mx-auto">
+      <div id="emoji-categories" class="flex items-center gap-4 text-[11px] uppercase tracking-wider mb-1.5 overflow-x-auto emoji-strip floating-text"></div>
+      <div id="emoji-panel" class="flex items-center gap-1.5 overflow-x-auto emoji-strip py-1"></div>
+    </div>
+
+    <!-- Barra inferior de digitação totalmente flutuante -->
+    <footer class="shrink-0 px-5 pt-2 pb-5 bg-gradient-to-t from-black/65 to-transparent">
+      <div class="max-w-2xl mx-auto flex items-end gap-3">
+        <button
+          id="attach-btn"
+          type="button"
+          title="Enviar foto ou arquivo"
+          class="p-2.5 rounded-full text-white/75 hover:text-white hover:bg-white/10 shrink-0 transition"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+          </svg>
+        </button>
+        <input id="file-input" type="file" multiple class="hidden" />
+
+        <div
+          id="composer-editable"
+          contenteditable="true"
+          data-placeholder="Escreva flutuando..."
+          class="flex-1 text-[15px] leading-relaxed text-white py-2 floating-text"
+        ></div>
+
+        <button
+          id="emoji-toggle-btn"
+          type="button"
+          title="Emojis"
+          class="p-2.5 rounded-full text-white/75 hover:text-white hover:bg-white/10 shrink-0 transition"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </button>
+
+        <button
+          id="send-btn"
+          type="button"
+          title="Enviar"
+          class="p-2.5 rounded-full text-white bg-white/15 hover:bg-white/25 shrink-0 transition"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Lightbox de zoom para miniaturas de fotos -->
+  <div id="photo-lightbox" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 backdrop-blur-md p-4">
+    <button
+      id="close-lightbox-btn"
+      type="button"
+      class="absolute top-5 right-5 px-3.5 py-1.5 rounded-full bg-white/15 text-xs text-white hover:bg-white/25 transition"
+    >
+      Fechar
+    </button>
+    <img id="lightbox-img" src="" alt="Zoom" class="max-w-full max-h-[88dvh] object-contain rounded-2xl shadow-2xl" />
+  </div>
+
+  <!-- Modal de edição de perfil -->
+  <div id="profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-md p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-slate-950/90 border border-white/15 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-medium text-white">Editar perfil</h2>
+        <button id="close-profile-btn" type="button" class="text-xs text-white/60 hover:text-white">Fechar</button>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <img
+          id="profile-preview-img"
+          src="https://placehold.co/96x96/1e293b/f8fafc?text=EU"
+          alt="Preview"
+          onerror="this.src='https://placehold.co/96x96/1e293b/f8fafc?text=EU'"
+          class="w-14 h-14 rounded-full object-cover ring-1 ring-white/25"
+        />
+        <div class="flex-1 space-y-2">
+          <label class="inline-block px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs text-white cursor-pointer transition">
+            Escolher foto
+            <input id="profile-photo-file" type="file" accept="image/*" class="hidden" />
+          </label>
+          <input
+            id="profile-photo-url"
+            type="url"
+            placeholder="Ou URL HTTPS da foto"
+            class="w-full bg-white/5 border border-white/15 rounded-xl px-3 py-1.5 text-xs text-white placeholder-white/40 focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] text-white/60 mb-1">Seu nome</label>
+          <input id="profile-name-input" type="text" maxlength="60" class="w-full bg-white/5 border border-white/15 rounded-xl px-3 py-2 text-sm text-white focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-white/60 mb-1">E-mail</label>
+          <input id="profile-email-input" type="email" maxlength="120" class="w-full bg-white/5 border border-white/15 rounded-xl px-3 py-2 text-sm text-white focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-white/60 mb-1">Nome na borda esquerda (parceiro)</label>
+          <input id="peer-name-input" type="text" maxlength="60" class="w-full bg-white/5 border border-white/15 rounded-xl px-3 py-2 text-sm text-white focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button id="cancel-profile-btn" type="button" class="px-3.5 py-2 rounded-full text-xs text-white/65 hover:text-white">Cancelar</button>
+        <button id="save-profile-btn" type="button" class="px-4 py-2 rounded-full text-xs font-medium bg-white text-slate-950 hover:bg-white/90 transition">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de papéis de parede -->
+  <div id="wallpaper-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-md p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-slate-950/90 border border-white/15 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-medium text-white">Papéis de parede</h2>
+        <button id="close-wallpaper-btn" type="button" class="text-xs text-white/60 hover:text-white">Fechar</button>
+      </div>
+
+      <div id="wallpaper-presets" class="grid grid-cols-3 gap-2.5"></div>
+
+      <label class="block w-full text-center py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-xs text-white cursor-pointer transition">
+        Enviar imagem personalizada
+        <input id="wallpaper-upload" type="file" accept="image/*" class="hidden" />
+      </label>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut,
+      updateProfile
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      doc,
+      setDoc,
+      getDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAxnHu1d5Jh2VAOozKzjsuKrEnuntH3j-k",
+      authDomain: "mssn-66bfe.firebaseapp.com",
+      projectId: "mssn-66bfe",
+      storageBucket: "mssn-66bfe.firebasestorage.app",
+      messagingSenderId: "495278215364",
+      appId: "1:495278215364:web:f3006f8a0f3b8987943991"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    (function () {
+      const WALLPAPERS = {
+        aurora: { label: 'Aurora', css: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 48%, #0f766e 100%)' },
+        velvet: { label: 'Veludo', css: 'linear-gradient(155deg, #18181b 0%, #3f1d38 55%, #09090b 100%)' },
+        obsidian: { label: 'Obsidiana', css: 'linear-gradient(180deg, #111827 0%, #030712 100%)' },
+        solstice: { label: 'Solstício', css: 'linear-gradient(145deg, #1c1917 0%, #7c2d12 55%, #292524 100%)' },
+        emerald: { label: 'Esmeralda', css: 'linear-gradient(160deg, #052e16 0%, #047857 52%, #020617 100%)' }
+      };
+
+      const EMOJI_CATEGORIES = {
+        Rostos: ['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','😉','😊','😇','🥰','😍','🤩','😘','😋','😜','🤪','🤗','🤭','🤫','🤔','😎','🥳','🥺','😢','😭','😤','😡','🤯','😴','🫠'],
+        Gestos: ['👍','👎','👌','🤌','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','✋','🖐️','👋','🤝','💪','🙏','✍️','💅','🫶'],
+        Corações: ['❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','✨','💫','⭐','🔥'],
+        Natureza: ['🌸','🌺','🌻','🌹','🌷','🌱','🌲','🌴','🍀','🍁','☀️','🌙','⚡','🌈','☁️','❄️','🌊','🫧','🦋'],
+        Objetos: ['📱','💻','🎧','📷','📸','🎥','🎙️','💎','🔑','🎁','🎈','🎉','📌','📎','📝','📚','☕','🍷','🍕','🍓','🥂']
+      };
+
+      const LOCAL_KEYS = {
+        roomId: 'chat_float_room_v2',
+        wallpaper: 'chat_float_wallpaper_v2',
+        meta: 'chat_float_meta_v2',
+        messages: 'chat_float_messages_v2'
+      };
+
+      const defaultMeta = {
+        wallpaper: 'aurora',
+        customWallpaperDataUrl: null,
+        profiles: {
+          self: {
+            name: 'Usuário',
+            email: 'usuario@exemplo.com',
+            avatar: 'https://placehold.co/96x96/1e293b/f8fafc?text=EU'
+          },
+          partner: {
+            name: 'Contato',
+            email: '',
+            avatar: 'https://placehold.co/96x96/0f766e/f8fafc?text=CT'
+          }
+        }
+      };
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function saveJSON(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch {
+          // Ignora falha de cota local
+        }
+      }
+
+      let roomId = (loadJSON(LOCAL_KEYS.roomId, 'sala-principal') || 'sala-principal').replace(/[^a-zA-Z0-9_-]/g, '') || 'sala-principal';
+      let isLocalPreview = false;
+      let currentUser = null;
+      let unsubMeta = null;
+      let unsubMessages = null;
+      let metaState = structuredClone(defaultMeta);
+      let messages = [];
+      let activeEmojiCategory = Object.keys(EMOJI_CATEGORIES)[0];
+      let editingMessageId = null;
+      let authMode = 'signin';
+
+      // DOM refs
+      const authScreen = document.getElementById('auth-screen');
+      const tabSignin = document.getElementById('tab-signin');
+      const tabSignup = document.getElementById('tab-signup');
+      const signupNameField = document.getElementById('signup-name-field');
+      const authSubtitle = document.getElementById('auth-subtitle');
+      const authForm = document.getElementById('auth-form');
+      const authNameInput = document.getElementById('auth-name');
+      const authEmailInput = document.getElementById('auth-email');
+      const authPasswordInput = document.getElementById('auth-password');
+      const authRoomInput = document.getElementById('auth-room');
+      const authError = document.getElementById('auth-error');
+      const authSubmitBtn = document.getElementById('auth-submit-btn');
+      const localPreviewBtn = document.getElementById('local-preview-btn');
+
+      const appEl = document.getElementById('app');
+      const wallpaperLayer = document.getElementById('wallpaper-layer');
+      const headerAvatar = document.getElementById('header-avatar');
+      const headerName = document.getElementById('header-name');
+      const headerEmail = document.getElementById('header-email');
+      const edgeLeftName = document.getElementById('edge-left-name');
+      const edgeRightName = document.getElementById('edge-right-name');
+      const messagesScroll = document.getElementById('messages-scroll');
+      const messagesList = document.getElementById('messages-list');
+      const composer = document.getElementById('composer-editable');
+      const sendBtn = document.getElementById('send-btn');
+      const attachBtn = document.getElementById('attach-btn');
+      const fileInput = document.getElementById('file-input');
+      const emojiToggleBtn = document.getElementById('emoji-toggle-btn');
+      const emojiDrawer = document.getElementById('emoji-drawer');
+      const emojiCategoriesEl = document.getElementById('emoji-categories');
+      const emojiPanelEl = document.getElementById('emoji-panel');
+      const toastEl = document.getElementById('toast');
+
+      authRoomInput.value = roomId;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0', '-translate-y-2');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => {
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+          toastEl.classList.add('opacity-0', '-translate-y-2');
+        }, 2200);
+      }
+
+      function nowTime() {
+        return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function applyWallpaper() {
+        if (metaState.customWallpaperDataUrl) {
+          wallpaperLayer.style.backgroundImage = `url("${metaState.customWallpaperDataUrl}")`;
+          return;
+        }
+        const preset = WALLPAPERS[metaState.wallpaper] || WALLPAPERS.aurora;
+        wallpaperLayer.style.backgroundImage = preset.css;
+      }
+
+      function renderHeaderAndEdges() {
+        const selfProf = metaState.profiles?.self || defaultMeta.profiles.self;
+        const partnerProf = metaState.profiles?.partner || defaultMeta.profiles.partner;
+        headerAvatar.src = selfProf.avatar || defaultMeta.profiles.self.avatar;
+        headerName.textContent = selfProf.name || 'Usuário';
+        headerEmail.textContent = selfProf.email || '';
+        edgeLeftName.textContent = partnerProf.name || 'Contato';
+        edgeRightName.textContent = selfProf.name || 'Usuário';
+      }
+
+      function setAuthMode(mode) {
+        authMode = mode;
+        const isSignup = mode === 'signup';
+        tabSignin.classList.toggle('is-active', !isSignup);
+        tabSignup.classList.toggle('is-active', isSignup);
+        tabSignin.setAttribute('aria-selected', String(!isSignup));
+        tabSignup.setAttribute('aria-selected', String(isSignup));
+        signupNameField.classList.toggle('hidden', !isSignup);
+        authSubtitle.textContent = isSignup ? 'Crie sua conta por e-mail' : 'Acesse sua sala sincronizada';
+        authSubmitBtn.textContent = isSignup ? 'Cadastrar' : 'Entrar';
+        authError.textContent = '';
+      }
+
+      tabSignin.onclick = () => setAuthMode('signin');
+      tabSignup.onclick = () => setAuthMode('signup');
+
+      function formatAuthError(code) {
+        const map = {
+          'auth/invalid-email': 'E-mail inválido.',
+          'auth/user-not-found': 'Conta não encontrada.',
+          'auth/wrong-password': 'Senha incorreta.',
+          'auth/invalid-credential': 'E-mail ou senha inválidos.',
+          'auth/email-already-in-use': 'Este e-mail já está cadastrado.',
+          'auth/weak-password': 'A senha deve ter pelo menos 6 caracteres.'
+        };
+        return map[code] || 'Falha na autenticação. Verifique o Firebase Auth.';
+      }
+
+      authForm.onsubmit = async (e) => {
+        e.preventDefault();
+        authError.textContent = '';
+        const nextRoom = (authRoomInput.value.trim() || 'sala-principal').replace(/[^a-zA-Z0-9_-]/g, '');
+        if (nextRoom.length < 3) {
+          authError.textContent = 'Código da sala deve ter ao menos 3 caracteres.';
+          return;
+        }
+        roomId = nextRoom;
+        saveJSON(LOCAL_KEYS.roomId, roomId);
+
+        const email = authEmailInput.value.trim();
+        const password = authPasswordInput.value;
+        const displayName = authNameInput.value.trim();
+
+        authSubmitBtn.disabled = true;
+        try {
+          if (authMode === 'signup') {
+            const cred = await createUserWithEmailAndPassword(auth, email, password);
+            if (displayName) {
+              await updateProfile(cred.user, { displayName });
+            }
+            metaState.profiles.self = {
+              name: displayName || email.split('@')[0] || 'Usuário',
+              email,
+              avatar: defaultMeta.profiles.self.avatar
+            };
+            await syncMetaConfig();
+            showToast('Conta criada e sincronizada');
+          } else {
+            await signInWithEmailAndPassword(auth, email, password);
+            showToast('Conectado');
+          }
+          authPasswordInput.value = '';
+        } catch (err) {
+          authError.textContent = formatAuthError(err?.code);
+        } finally {
+          authSubmitBtn.disabled = false;
+        }
+      };
+
+      localPreviewBtn.onclick = () => {
+        isLocalPreview = true;
+        metaState = loadJSON(LOCAL_KEYS.meta, structuredClone(defaultMeta));
+        messages = loadJSON(LOCAL_KEYS.messages, []);
+        authScreen.classList.add('hidden');
+        appEl.classList.remove('hidden');
+        applyWallpaper();
+        renderHeaderAndEdges();
+        renderMessages();
+        showToast('Modo local ativo');
+      };
+
+      function metaDocRef() {
+        return doc(db, 'rooms', roomId, 'meta', 'config');
+      }
+
+      function messagesColRef() {
+        return collection(db, 'rooms', roomId, 'messages');
+      }
+
+      async function syncMetaConfig() {
+        saveJSON(LOCAL_KEYS.meta, metaState);
+        applyWallpaper();
+        renderHeaderAndEdges();
+
+        if (isLocalPreview || !currentUser) return;
+
+        const safeWallpaper = WALLPAPERS[metaState.wallpaper] ? metaState.wallpaper : 'aurora';
+        const selfProf = metaState.profiles?.self || defaultMeta.profiles.self;
+        const partnerProf = metaState.profiles?.partner || defaultMeta.profiles.partner;
+
+        const payload = {
+          wallpaper: safeWallpaper,
+          profiles: {
+            self: {
+              name: String(selfProf.name || 'Usuário').slice(0, 80),
+              email: String(selfProf.email || '').slice(0, 160),
+              avatar: selfProf.avatar || null
+            },
+            partner: {
+              name: String(partnerProf.name || 'Contato').slice(0, 80),
+              email: String(partnerProf.email || '').slice(0, 160),
+              avatar: partnerProf.avatar || null
+            }
+          },
+          updatedBy: currentUser.uid
+        };
+
+        try {
+          await setDoc(metaDocRef(), payload, { merge: true });
+        } catch (err) {
+          console.warn('Firestore meta sync fallback:', err);
+        }
+      }
+
+      function detachListeners() {
+        if (unsubMeta) { unsubMeta(); unsubMeta = null; }
+        if (unsubMessages) { unsubMessages(); unsubMessages = null; }
+      }
+
+      function attachRoomListeners(user) {
+        detachListeners();
+
+        // Garante configuração inicial se inexistente
+        getDoc(metaDocRef()).then((snap) => {
+          const selfProf = {
+            name: user.displayName || user.email?.split('@')[0] || 'Usuário',
+            email: user.email || '',
+            avatar: user.photoURL || defaultMeta.profiles.self.avatar
+          };
+          if (!snap.exists()) {
+            metaState.profiles.self = selfProf;
+            syncMetaConfig();
+          } else {
+            const d = snap.data();
+            metaState = {
+              wallpaper: WALLPAPERS[d.wallpaper] ? d.wallpaper : 'aurora',
+              customWallpaperDataUrl: metaState.customWallpaperDataUrl || null,
+              profiles: {
+                self: { ...defaultMeta.profiles.self, ...(d.profiles?.self || {}), email: d.profiles?.self?.email || user.email || '' },
+                partner: { ...defaultMeta.profiles.partner, ...(d.profiles?.partner || {}) }
+              }
+            };
+            applyWallpaper();
+            renderHeaderAndEdges();
+          }
+        }).catch(() => {
+          applyWallpaper();
+          renderHeaderAndEdges();
+        });
+
+        unsubMeta = onSnapshot(
+          metaDocRef(),
+          (snap) => {
+            if (!snap.exists()) return;
+            const d = snap.data();
+            metaState = {
+              wallpaper: WALLPAPERS[d.wallpaper] ? d.wallpaper : 'aurora',
+              customWallpaperDataUrl: metaState.customWallpaperDataUrl || null,
+              profiles: {
+                self: { ...defaultMeta.profiles.self, ...(d.profiles?.self || {}) },
+                partner: { ...defaultMeta.profiles.partner, ...(d.profiles?.partner || {}) }
+              }
+            };
+            saveJSON(LOCAL_KEYS.meta, metaState);
+            applyWallpaper();
+            renderHeaderAndEdges();
+          },
+          (err) => console.warn('meta snapshot err:', err)
+        );
+
+        unsubMessages = onSnapshot(
+          messagesColRef(),
+          (snap) => {
+            const list = [];
+            snap.forEach((docSnap) => list.push({ id: docSnap.id, ...docSnap.data() }));
+            list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            messages = list;
+            saveJSON(LOCAL_KEYS.messages, messages);
+            renderMessages();
+          },
+          (err) => {
+            console.warn('messages snapshot err:', err);
+            messages = loadJSON(LOCAL_KEYS.messages, []);
+            renderMessages();
+          }
+        );
+      }
+
+      onAuthStateChanged(auth, (user) => {
+        currentUser = user;
+        if (user) {
+          isLocalPreview = false;
+          authScreen.classList.add('hidden');
+          appEl.classList.remove('hidden');
+          attachRoomListeners(user);
+        } else if (!isLocalPreview) {
+          detachListeners();
+          appEl.classList.add('hidden');
+          authScreen.classList.remove('hidden');
+        }
+      });
+
+      function renderMessages() {
+        messagesList.innerHTML = '';
+        const myUid = currentUser?.uid || 'local-user';
+
+        messages.forEach((msg) => {
+          const isOutgoing = msg.uid === myUid || msg.side === 'outgoing';
+          const row = document.createElement('div');
+          row.className = `flex flex-col max-w-[85%] ${isOutgoing ? 'self-end items-end' : 'self-start items-start'}`;
+
+          const metaLine = document.createElement('div');
+          metaLine.className = 'text-[10px] tracking-wider uppercase text-white/45 mb-0.5 floating-text flex items-center gap-2';
+          metaLine.textContent = `${msg.time || ''}${msg.edited ? ' · editada' : ''}`;
+          row.appendChild(metaLine);
+
+          if (editingMessageId === msg.id) {
+            const editBox = document.createElement('div');
+            editBox.className = 'w-full min-w-[210px] space-y-2';
+
+            const ta = document.createElement('textarea');
+            ta.value = msg.text || '';
+            ta.rows = 2;
+            ta.className = 'w-full bg-black/45 backdrop-blur-md text-white text-[15px] rounded-xl px-3 py-2 border border-white/25 focus:outline-none';
+
+            const actions = document.createElement('div');
+            actions.className = 'flex items-center justify-end gap-3 text-xs floating-text';
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.textContent = 'Excluir';
+            delBtn.className = 'text-rose-300 hover:text-rose-200';
+            delBtn.onclick = async () => {
+              editingMessageId = null;
+              if (isLocalPreview || !currentUser) {
+                messages = messages.filter((m) => m.id !== msg.id);
+                saveJSON(LOCAL_KEYS.messages, messages);
+                renderMessages();
+                showToast('Mensagem excluída');
+                return;
+              }
+              try {
+                await deleteDoc(doc(db, 'rooms', roomId, 'messages', msg.id));
+                showToast('Mensagem excluída');
+              } catch (err) {
+                console.error(err);
+                showToast('Erro ao excluir');
+              }
+            };
+
+            const cancelBtn = document.createElement('button');
+            cancelBtn.type = 'button';
+            cancelBtn.textContent = 'Cancelar';
+            cancelBtn.className = 'text-white/65 hover:text-white';
+            cancelBtn.onclick = () => {
+              editingMessageId = null;
+              renderMessages();
+            };
+
+            const saveBtn = document.createElement('button');
+            saveBtn.type = 'button';
+            saveBtn.textContent = 'Salvar';
+            saveBtn.className = 'text-white font-semibold';
+            saveBtn.onclick = async () => {
+              const nextText = ta.value.trim();
+              if (!nextText && !msg.image && !msg.fileUrl) {
+                showToast('Mensagem vazia');
+                return;
+              }
+              editingMessageId = null;
+              if (isLocalPreview || !currentUser) {
+                messages = messages.map((m) => (m.id === msg.id ? { ...m, text: nextText, edited: true } : m));
+                saveJSON(LOCAL_KEYS.messages, messages);
+                renderMessages();
+                showToast('Mensagem editada');
+                return;
+              }
+              try {
+                const patch = { text: nextText, edited: true };
+                await updateDoc(doc(db, 'rooms', roomId, 'messages', msg.id), patch);
+                showToast('Mensagem editada');
+              } catch (err) {
+                console.error(err);
+                showToast('Erro ao editar');
+              }
+            };
+
+            actions.append(delBtn, cancelBtn, saveBtn);
+            editBox.append(ta, actions);
+            row.appendChild(editBox);
+            messagesList.appendChild(row);
+            setTimeout(() => ta.focus(), 0);
+            return;
+          }
+
+          if (msg.text) {
+            const textEl = document.createElement('div');
+            textEl.className = `text-[15px] leading-relaxed text-white floating-text cursor-pointer hover:opacity-90 ${isOutgoing ? 'text-right' : 'text-left'}`;
+            textEl.textContent = msg.text;
+            textEl.title = 'Toque para editar ou excluir';
+            textEl.onclick = () => {
+              editingMessageId = msg.id;
+              renderMessages();
+            };
+            row.appendChild(textEl);
+          }
+
+          if (msg.image) {
+            const img = document.createElement('img');
+            img.src = msg.image;
+            img.alt = msg.fileName || 'Foto';
+            img.className = 'photo-thumb mt-1.5';
+            img.onclick = () => openLightbox(msg.image);
+            row.appendChild(img);
+          }
+
+          if (msg.fileUrl && msg.fileName) {
+            const link = document.createElement('a');
+            link.href = msg.fileUrl;
+            link.download = msg.fileName;
+            link.className = 'mt-1.5 inline-flex items-center gap-1.5 text-xs text-white/90 underline underline-offset-4 floating-text';
+            link.textContent = `📎 ${msg.fileName}`;
+            row.appendChild(link);
+          }
+
+          messagesList.appendChild(row);
+        });
+
+        messagesScroll.scrollTop = messagesScroll.scrollHeight;
+      }
+
+      async function sendPayload({ text = '', image = null, fileName = null, fileUrl = null, fileType = null, side = 'outgoing', uid = null }) {
+        const cleanText = (text || '').trim();
+        if (!cleanText && !image && !fileUrl) return;
+
+        const record = {
+          uid: uid || currentUser?.uid || 'local-user',
+          side,
+          text: cleanText,
+          image: image || null,
+          time: nowTime(),
+          edited: false,
+          createdAt: Date.now()
+        };
+        if (fileName) record.fileName = String(fileName).slice(0, 255);
+        if (fileUrl) record.fileUrl = String(fileUrl).slice(0, 2048);
+        if (fileType) record.fileType = String(fileType).slice(0, 120);
+
+        if (isLocalPreview || !currentUser) {
+          messages.push({ id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, ...record });
+          saveJSON(LOCAL_KEYS.messages, messages);
+          renderMessages();
+          return;
+        }
+
+        try {
+          await addDoc(messagesColRef(), record);
+        } catch (err) {
+          console.error('Erro ao enviar no Firestore:', err);
+          messages.push({ id: `fallback-${Date.now()}`, ...record });
+          saveJSON(LOCAL_KEYS.messages, messages);
+          renderMessages();
+          showToast('Salvo localmente (verifique regras)');
+        }
+      }
+
+      sendBtn.onclick = async () => {
+        const text = composer.innerText.trim();
+        if (!text) return;
+        composer.innerHTML = '';
+        await sendPayload({ text });
+      };
+
+      composer.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendBtn.click();
+        }
+      });
+
+      function readFile(file) {
+        return new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => resolve(null);
+          reader.readAsDataURL(file);
+        });
+      }
+
+      attachBtn.onclick = () => fileInput.click();
+      fileInput.onchange = async () => {
+        const files = Array.from(fileInput.files || []);
+        for (const file of files) {
+          const dataUrl = await readFile(file);
+          if (!dataUrl) continue;
+          const isImage = file.type.startsWith('image/');
+          if (isImage && dataUrl.length <= 700000) {
+            await sendPayload({ text: '', image: dataUrl, fileName: file.name, fileType: file.type });
+          } else if (dataUrl.startsWith('https://')) {
+            await sendPayload({ text: '', fileName: file.name, fileUrl: dataUrl, fileType: file.type });
+          } else {
+            await sendPayload({ text: `Arquivo: ${file.name}`, fileName: file.name, fileUrl: dataUrl, fileType: file.type });
+          }
+        }
+        fileInput.value = '';
+        if (files.length) showToast('Enviado');
+      };
+
+      // Simular recebimento
+      document.getElementById('simulate-receive-btn').onclick = async () => {
+        const sampleThumb = 'https://placehold.co/240x240/0f766e/f8fafc?text=Foto';
+        await sendPayload({
+          uid: 'partner-demo',
+          side: 'incoming',
+          text: 'Foto recebida — toque para ampliar.',
+          image: sampleThumb,
+          fileName: 'recebida.png'
+        });
+        showToast('Mensagem recebida');
+      };
+
+      // Emojis flutuantes sem caixa
+      function renderEmojis() {
+        emojiCategoriesEl.innerHTML = '';
+        Object.keys(EMOJI_CATEGORIES).forEach((cat) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = cat;
+          btn.className = cat === activeEmojiCategory ? 'text-white font-semibold shrink-0' : 'text-white/50 hover:text-white/80 shrink-0';
+          btn.onclick = () => {
+            activeEmojiCategory = cat;
+            renderEmojis();
+          };
+          emojiCategoriesEl.appendChild(btn);
+        });
+
+        emojiPanelEl.innerHTML = '';
+        (EMOJI_CATEGORIES[activeEmojiCategory] || []).forEach((emoji) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = emoji;
+          btn.className = 'emoji-btn';
+          btn.onclick = () => {
+            composer.focus();
+            document.execCommand('insertText', false, emoji);
+          };
+          emojiPanelEl.appendChild(btn);
+        });
+      }
+
+      emojiToggleBtn.onclick = () => {
+        const hidden = emojiDrawer.classList.contains('hidden');
+        emojiDrawer.classList.toggle('hidden', !hidden);
+        if (hidden) renderEmojis();
+      };
+
+      // Lightbox
+      const lightbox = document.getElementById('photo-lightbox');
+      const lightboxImg = document.getElementById('lightbox-img');
+      function openLightbox(src) {
+        lightboxImg.src = src;
+        lightbox.classList.remove('hidden');
+        lightbox.classList.add('flex');
+      }
+      document.getElementById('close-lightbox-btn').onclick = () => {
+        lightbox.classList.add('hidden');
+        lightbox.classList.remove('flex');
+      };
+      lightbox.onclick = (e) => {
+        if (e.target === lightbox) {
+          lightbox.classList.add('hidden');
+          lightbox.classList.remove('flex');
+        }
+      };
+
+      // Perfil modal
+      const profileModal = document.getElementById('profile-modal');
+      const profilePreviewImg = document.getElementById('profile-preview-img');
+      const profilePhotoUrl = document.getElementById('profile-photo-url');
+      const profileNameInput = document.getElementById('profile-name-input');
+      const profileEmailInput = document.getElementById('profile-email-input');
+      const peerNameInput = document.getElementById('peer-name-input');
+
+      function closeProfileModal() {
+        profileModal.classList.add('hidden');
+        profileModal.classList.remove('flex');
+      }
+
+      document.getElementById('open-profile-btn').onclick = () => {
+        const selfProf = metaState.profiles?.self || defaultMeta.profiles.self;
+        const partnerProf = metaState.profiles?.partner || defaultMeta.profiles.partner;
+        profilePreviewImg.src = selfProf.avatar || defaultMeta.profiles.self.avatar;
+        profilePhotoUrl.value = (selfProf.avatar || '').startsWith('https://') ? selfProf.avatar : '';
+        profileNameInput.value = selfProf.name || '';
+        profileEmailInput.value = selfProf.email || '';
+        peerNameInput.value = partnerProf.name || '';
+        profileModal.classList.remove('hidden');
+        profileModal.classList.add('flex');
+      };
+      document.getElementById('close-profile-btn').onclick = closeProfileModal;
+      document.getElementById('cancel-profile-btn').onclick = closeProfileModal;
+
+      document.getElementById('profile-photo-file').onchange = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const dataUrl = await readFile(file);
+        if (dataUrl) {
+          profilePreviewImg.src = dataUrl;
+          profilePhotoUrl.value = '';
+        }
+      };
+      profilePhotoUrl.oninput = () => {
+        if (profilePhotoUrl.value.trim()) profilePreviewImg.src = profilePhotoUrl.value.trim();
+      };
+
+      document.getElementById('save-profile-btn').onclick = async () => {
+        metaState.profiles.self = {
+          name: (profileNameInput.value.trim() || 'Usuário').slice(0, 80),
+          email: (profileEmailInput.value.trim() || '').slice(0, 160),
+          avatar: profilePreviewImg.src || defaultMeta.profiles.self.avatar
+        };
+        metaState.profiles.partner = {
+          ...(metaState.profiles.partner || defaultMeta.profiles.partner),
+          name: (peerNameInput.value.trim() || 'Contato').slice(0, 80)
+        };
+        if (currentUser && metaState.profiles.self.name) {
+          try { await updateProfile(currentUser, { displayName: metaState.profiles.self.name }); } catch {}
+        }
+        await syncMetaConfig();
+        closeProfileModal();
+        showToast('Perfil salvo');
+      };
+
+      // Papéis de parede modal
+      const wallpaperModal = document.getElementById('wallpaper-modal');
+      const wallpaperPresetsEl = document.getElementById('wallpaper-presets');
+
+      function renderWallpaperPresets() {
+        wallpaperPresetsEl.innerHTML = '';
+        Object.entries(WALLPAPERS).forEach(([id, item]) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const active = !metaState.customWallpaperDataUrl && metaState.wallpaper === id;
+          btn.className = `h-16 rounded-2xl border p-2 flex items-end text-[10px] text-white transition ${active ? 'border-white ring-1 ring-white/70' : 'border-white/15'}`;
+          btn.style.background = item.css;
+          btn.textContent = item.label;
+          btn.onclick = async () => {
+            metaState.wallpaper = id;
+            metaState.customWallpaperDataUrl = null;
+            await syncMetaConfig();
+            renderWallpaperPresets();
+          };
+          wallpaperPresetsEl.appendChild(btn);
+        });
+      }
+
+      document.getElementById('open-wallpaper-btn').onclick = () => {
+        renderWallpaperPresets();
+        wallpaperModal.classList.remove('hidden');
+        wallpaperModal.classList.add('flex');
+      };
+      document.getElementById('close-wallpaper-btn').onclick = () => {
+        wallpaperModal.classList.add('hidden');
+        wallpaperModal.classList.remove('flex');
+      };
+      document.getElementById('wallpaper-upload').onchange = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const dataUrl = await readFile(file);
+        if (dataUrl) {
+          metaState.customWallpaperDataUrl = dataUrl;
+          await syncMetaConfig();
+          wallpaperModal.classList.add('hidden');
+          wallpaperModal.classList.remove('flex');
+          showToast('Papel de parede aplicado');
+        }
+      };
+
+      // Logout
+      document.getElementById('logout-header-btn').onclick = async () => {
+        isLocalPreview = false;
+        detachListeners();
+        try { await signOut(auth); } catch {}
+        appEl.classList.add('hidden');
+        authScreen.classList.remove('hidden');
+        showToast('Você saiu');
+      };
+
+      // Inicialização visual
+      metaState = loadJSON(LOCAL_KEYS.meta, structuredClone(defaultMeta));
+      applyWallpaper();
+      renderHeaderAndEdges();
+    })();
+  </script>
+</body>
+</html>
+```
