@@ -673,6 +673,7 @@
       let activeEmojiCategory = Object.keys(EMOJI_CATEGORIES)[0];
       let editingMessageId = null;
       let authMode = 'signin';
+      let isSending = false;
 
       // DOM refs
       const authScreen = document.getElementById('auth-screen');
@@ -733,7 +734,7 @@
         showToast._t = setTimeout(() => {
           toastEl.classList.remove('opacity-100', 'translate-y-0');
           toastEl.classList.add('opacity-0', '-translate-y-2');
-        }, 2200);
+        }, 2600);
       }
 
       function nowTime() {
@@ -741,7 +742,12 @@
       }
 
       function getSelfProfile() {
-        return metaState.profiles?.self || makeDefaultMeta().profiles.self;
+        const prof = metaState.profiles?.self || makeDefaultMeta().profiles.self;
+        const fallbackEmail = normalizeEmail(currentUser?.email || '');
+        return {
+          ...prof,
+          email: normalizeEmail(prof.email || fallbackEmail)
+        };
       }
 
       function getActiveThread() {
@@ -893,7 +899,7 @@
 
         const record = {
           id: threadId,
-          members: [myEmail, cleanPeerEmail].sort(),
+          members: Array.from(new Set([myEmail, cleanPeerEmail])).sort(),
           peerEmail: cleanPeerEmail,
           peerName: cleanPeerName,
           peerAvatar,
@@ -991,11 +997,17 @@
         unsubMessages = onSnapshot(
           threadMessagesColRef(threadId),
           (snap) => {
-            const list = [];
-            snap.forEach((docSnap) => list.push({ id: docSnap.id, ...docSnap.data() }));
-            list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-            messages = list;
-            messagesByThread[threadId] = list;
+            const cloudList = [];
+            snap.forEach((docSnap) => cloudList.push({ id: docSnap.id, ...docSnap.data() }));
+            cloudList.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+            const localPending = (messagesByThread[threadId] || []).filter(
+              (m) => String(m.id || '').startsWith('fallback-') && !cloudList.some((c) => c.createdAt === m.createdAt && c.text === m.text)
+            );
+            const merged = [...cloudList, ...localPending].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+            messages = merged;
+            messagesByThread[threadId] = merged;
             saveJSON(LOCAL_KEYS.messagesByThread, messagesByThread);
             renderMessages();
           },
@@ -1402,7 +1414,7 @@
             delBtn.className = 'text-rose-300 hover:text-rose-200';
             delBtn.onclick = async () => {
               editingMessageId = null;
-              if (isLocalPreview || !currentUser) {
+              if (isLocalPreview || !currentUser || String(msg.id).startsWith('fallback-')) {
                 const updatedList = (messagesByThread[activeThreadId] || []).filter((m) => m.id !== msg.id);
                 messagesByThread[activeThreadId] = updatedList;
                 messages = updatedList;
@@ -1440,7 +1452,7 @@
                 return;
               }
               editingMessageId = null;
-              if (isLocalPreview || !currentUser) {
+              if (isLocalPreview || !currentUser || String(msg.id).startsWith('fallback-')) {
                 const updatedList = (messagesByThread[activeThreadId] || []).map((m) =>
                   m.id === msg.id ? { ...m, text: nextText, edited: true } : m
                 );
@@ -1513,11 +1525,11 @@
         const cleanText = (text || '').trim();
         if (!cleanText && !image && !fileUrl) return;
 
-        const activeThread = getActiveThread();
+        let activeThread = getActiveThread();
         if (!activeThread) {
           openThreadsModal();
           showToast('Abra uma conversa por e-mail primeiro');
-          return;
+          return false;
         }
 
         const selfEmail = normalizeEmail(getSelfProfile().email || currentUser?.email || '');
@@ -1526,6 +1538,7 @@
         const record = {
           uid: currentUser?.uid || 'local-user',
           senderEmail: normalizeEmail(senderEmail || (side === 'incoming' ? activeThread.peerEmail : selfEmail)),
+          recipientEmail: normalizeEmail(side === 'incoming' ? selfEmail : activeThread.peerEmail),
           threadId: activeThread.id,
           side,
           text: cleanText,
@@ -1539,7 +1552,9 @@
         if (fileType) record.fileType = String(fileType).slice(0, 120);
 
         const preview = cleanText || (image ? '📷 Foto' : `📎 ${fileName || 'Arquivo'}`);
-        await openPairThreadWithEmail(activeThread.peerEmail, activeThread.peerName, preview, time);
+        activeThread = await openPairThreadWithEmail(activeThread.peerEmail, activeThread.peerName, preview, time) || activeThread;
+        activeThreadId = activeThread.id;
+        saveJSON(LOCAL_KEYS.activeThreadId, activeThreadId);
 
         if (isLocalPreview || !currentUser) {
           const list = messagesByThread[activeThread.id] || [];
@@ -1548,28 +1563,43 @@
           messages = list;
           saveJSON(LOCAL_KEYS.messagesByThread, messagesByThread);
           renderMessages();
-          return;
+          return true;
         }
 
         try {
           await addDoc(threadMessagesColRef(activeThread.id), record);
+          return true;
         } catch (err) {
           console.error('Erro ao enviar no Firestore:', err);
           const list = messagesByThread[activeThread.id] || [];
-          list.push({ id: `fallback-${Date.now()}`, ...record });
+          list.push({ id: `fallback-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`, ...record });
           messagesByThread[activeThread.id] = list;
           messages = list;
           saveJSON(LOCAL_KEYS.messagesByThread, messagesByThread);
           renderMessages();
-          showToast('Salvo localmente (verifique regras)');
+          showToast('Sem permissão na nuvem: salvo localmente');
+          return true;
         }
       }
 
       sendBtn.onclick = async () => {
+        if (isSending) return;
         const text = composer.innerText.trim();
         if (!text) return;
-        composer.innerHTML = '';
-        await sendPayload({ text, side: 'outgoing' });
+        if (!getActiveThread()) {
+          openThreadsModal();
+          showToast('Escolha ou informe o e-mail da pessoa');
+          return;
+        }
+        isSending = true;
+        sendBtn.disabled = true;
+        try {
+          const ok = await sendPayload({ text, side: 'outgoing' });
+          if (ok) composer.innerHTML = '';
+        } finally {
+          isSending = false;
+          sendBtn.disabled = false;
+        }
       };
 
       composer.addEventListener('keydown', (e) => {
