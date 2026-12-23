@@ -9,7 +9,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <style>
-    /* Viewport full-screen travado mobile-first sem rolagem horizontal */
     html, body {
       margin: 0;
       padding: 0;
@@ -22,7 +21,6 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* Camada de papel de parede persistente */
     #wallpaper-layer {
       position: fixed;
       inset: 0;
@@ -32,7 +30,6 @@
       transition: background-image 0.35s ease, background 0.35s ease;
     }
 
-    /* Véu sutil de contraste para escrita flutuante sem balões */
     #contrast-veil {
       position: fixed;
       inset: 0;
@@ -41,12 +38,10 @@
       background: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.56) 100%);
     }
 
-    /* Sombra flutuante de alto contraste */
     .floating-text {
       text-shadow: 0 2px 14px rgba(0, 0, 0, 0.78), 0 0 2px rgba(0, 0, 0, 0.9);
     }
 
-    /* Paredes discretas nas bordas esquerda e direita */
     .edge-name {
       position: fixed;
       top: 50%;
@@ -54,9 +49,9 @@
       pointer-events: none;
       writing-mode: vertical-rl;
       font-size: 10px;
-      letter-spacing: 0.24em;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.34);
+      letter-spacing: 0.2em;
+      text-transform: lowercase;
+      color: rgba(255, 255, 255, 0.38);
       text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
       user-select: none;
       max-height: 55dvh;
@@ -72,7 +67,6 @@
       transform: translateY(-50%);
     }
 
-    /* Área de mensagens flutuantes sem bordas nem balões */
     #messages-scroll, #threads-list, #participants-list {
       scrollbar-width: none;
       -ms-overflow-style: none;
@@ -81,7 +75,6 @@
       display: none;
     }
 
-    /* Campo de digitação totalmente flutuante (sem caixa, sem borda, sem fundo) */
     #composer-editable {
       outline: none;
       border: none;
@@ -102,13 +95,10 @@
       pointer-events: none;
     }
 
-    /* Seletor de emojis flutuante com contraste garantido */
     #emoji-drawer {
       background: linear-gradient(to top, rgba(3, 7, 18, 0.72), rgba(3, 7, 18, 0.25));
       backdrop-filter: blur(10px);
       border-radius: 18px;
-      border: none;
-      box-shadow: none;
     }
     .emoji-strip {
       scrollbar-width: none;
@@ -138,21 +128,19 @@
       background: rgba(255, 255, 255, 0.18);
     }
 
-    /* Miniatura de foto bem pequena enviada/recebida */
     .photo-thumb {
       width: 52px;
       height: 52px;
       object-fit: cover;
       border-radius: 10px;
       cursor: zoom-in;
-      transition: transform 0.18s ease, opacity 0.18s ease;
+      transition: transform 0.18s ease;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
     }
     .photo-thumb:hover {
       transform: scale(1.06);
     }
 
-    /* Abas flutuantes de autenticação */
     .auth-tab.is-active {
       color: #ffffff;
       border-bottom: 2px solid #ffffff;
@@ -164,17 +152,15 @@
   </style>
 </head>
 <body>
-  <!-- Papel de parede persistente -->
   <div id="wallpaper-layer"></div>
   <div id="contrast-veil"></div>
 
-  <!-- Toast discreto (substitui alert/confirm) -->
   <div
     id="toast"
     class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 -translate-y-2 text-xs tracking-wide text-white px-3.5 py-1.5 rounded-full bg-black/55 backdrop-blur-md transition-all duration-200"
   ></div>
 
-  <!-- TELA DE ENTRADA / PARTICIPAÇÃO POR E-MAIL -->
+  <!-- TELA DE ENTRADA POR E-MAIL -->
   <section id="auth-screen" class="fixed inset-0 z-40 flex flex-col items-center justify-center px-6 bg-black/45 backdrop-blur-xl">
     <div class="w-full max-w-xs space-y-6">
       <div class="text-center space-y-1">
@@ -182,7 +168,6 @@
         <p id="auth-subtitle" class="text-xs text-white/65 floating-text">Informe seu e-mail para participar</p>
       </div>
 
-      <!-- Abas flutuantes -->
       <div class="flex items-center justify-center gap-7 border-b border-white/15 pb-1" role="tablist">
         <button id="tab-signin" type="button" role="tab" aria-selected="true" class="auth-tab is-active pb-2 text-sm font-medium transition">
           Entrar
@@ -193,22 +178,12 @@
       </div>
 
       <form id="auth-form" class="space-y-4">
-        <div id="signup-name-field" class="hidden">
-          <input
-            id="auth-name"
-            type="text"
-            maxlength="60"
-            placeholder="Seu nome"
-            class="w-full bg-transparent border-b border-white/25 py-2.5 text-sm text-white placeholder-white/45 focus:outline-none focus:border-white floating-text"
-          />
-        </div>
-
         <input
           id="auth-email"
           type="email"
           required
           autocomplete="email"
-          placeholder="Seu e-mail para participar"
+          placeholder="Seu e-mail"
           class="w-full bg-transparent border-b border-white/25 py-2.5 text-sm text-white placeholder-white/45 focus:outline-none focus:border-white floating-text"
         />
 
@@ -243,21 +218,13 @@
         </button>
       </form>
 
-      <!-- Entrada rápida em modo local EXIGINDO o e-mail do participante -->
       <div class="pt-3 border-t border-white/10 space-y-2.5">
-        <p class="text-[11px] text-center text-white/55 floating-text">Participar sem senha (modo local)</p>
+        <p class="text-[11px] text-center text-white/55 floating-text">Participar sem senha (apenas este aparelho)</p>
         <input
           id="local-email-input"
           type="email"
-          placeholder="Seu e-mail (obrigatório)"
+          placeholder="Seu e-mail"
           class="w-full bg-transparent border-b border-white/20 py-1.5 text-xs text-white placeholder-white/40 focus:outline-none focus:border-white/70 floating-text"
-        />
-        <input
-          id="local-name-input"
-          type="text"
-          maxlength="60"
-          placeholder="Seu nome (opcional)"
-          class="w-full bg-transparent border-b border-white/15 py-1.5 text-xs text-white/85 placeholder-white/35 focus:outline-none focus:border-white/60 floating-text"
         />
         <button
           id="local-preview-btn"
@@ -270,57 +237,31 @@
     </div>
   </section>
 
-  <!-- APLICAÇÃO PRINCIPAL FULL-SCREEN -->
+  <!-- APLICAÇÃO PRINCIPAL -->
   <main id="app" class="hidden relative z-10 w-full h-dvh flex flex-col overflow-hidden">
-    <!-- Paredes discretas nas bordas esquerda e direita -->
-    <div id="edge-left-name" class="edge-name edge-name-left">contato@exemplo.com</div>
-    <div id="edge-right-name" class="edge-name edge-name-right">usuario@exemplo.com</div>
+    <div id="edge-left-email" class="edge-name edge-name-left">contato@exemplo.com</div>
+    <div id="edge-right-email" class="edge-name edge-name-right">usuario@exemplo.com</div>
 
-    <!-- Cabeçalho: participante/conversa à esquerda + meu perfil e e-mail à direita em cima -->
     <header class="shrink-0 px-5 pt-3.5 pb-2.5 bg-gradient-to-b from-black/60 to-transparent space-y-2">
-      <div class="flex items-start justify-between gap-3">
-        <!-- Esquerda: perfil e e-mail do participante da conversa ativa -->
-        <button id="open-threads-btn" type="button" class="flex items-center gap-2.5 text-left min-w-0 group">
-          <img
-            id="visitor-avatar"
-            src="https://placehold.co/96x96/0f766e/f8fafc?text=CT"
-            alt="Participante"
-            onerror="this.src='https://placehold.co/96x96/0f766e/f8fafc?text=CT'"
-            class="w-9 h-9 rounded-full object-cover shrink-0 ring-1 ring-white/30 group-hover:ring-white/70 transition"
-          />
-          <div class="min-w-0">
-            <div id="visitor-name" class="text-xs font-medium text-white truncate floating-text">Contato</div>
-            <div id="visitor-email" class="text-[10px] text-cyan-200/80 truncate floating-text">contato@exemplo.com</div>
+      <div class="flex items-center justify-between gap-3">
+        <button id="open-threads-btn" type="button" class="text-left min-w-0 group">
+          <div id="visitor-email" class="text-xs font-medium text-cyan-200/90 truncate floating-text group-hover:text-white transition">
+            aguardando@email.com
           </div>
         </button>
 
-        <!-- Direita: meu perfil e e-mail em cima -->
-        <button id="open-profile-btn" type="button" class="flex items-center gap-2.5 text-right min-w-0 group">
-          <div class="min-w-0">
-            <div id="self-name" class="text-xs font-medium text-white truncate floating-text">Usuário</div>
-            <div id="self-email" class="text-[10px] text-white/70 truncate floating-text">usuario@exemplo.com</div>
-          </div>
-          <img
-            id="self-avatar"
-            src="https://placehold.co/96x96/1e293b/f8fafc?text=EU"
-            alt="Meu avatar"
-            onerror="this.src='https://placehold.co/96x96/1e293b/f8fafc?text=EU'"
-            class="w-9 h-9 rounded-full object-cover shrink-0 ring-1 ring-white/30 group-hover:ring-white/70 transition"
-          />
-        </button>
+        <div id="self-email" class="text-right text-xs font-medium text-white/90 truncate floating-text">
+          usuario@exemplo.com
+        </div>
       </div>
 
-      <!-- Barra discreta de ações -->
       <div class="flex items-center justify-end gap-1">
         <button
           id="threads-drawer-btn"
           type="button"
-          title="Conversas individuais por e-mail"
+          title="Conversas por e-mail"
           class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] text-white/80 hover:text-white hover:bg-white/10 transition"
         >
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-          </svg>
           <span>Conversas</span>
           <span id="threads-count-badge" class="px-1.5 py-0.5 rounded-full bg-white/15 text-[10px] leading-none">0</span>
         </button>
@@ -357,18 +298,15 @@
       </div>
     </header>
 
-    <!-- Lista de mensagens flutuantes da conversa individual ativa -->
     <div id="messages-scroll" class="flex-1 overflow-y-auto px-7 py-4">
       <div id="messages-list" class="w-full flex flex-col gap-4 max-w-2xl mx-auto"></div>
     </div>
 
-    <!-- Seletor de emojis flutuante -->
     <div id="emoji-drawer" class="hidden shrink-0 px-4 py-2 mb-1 max-w-2xl w-full mx-auto">
       <div id="emoji-categories" class="flex items-center gap-4 text-[11px] uppercase tracking-wider mb-1.5 overflow-x-auto emoji-strip floating-text"></div>
       <div id="emoji-panel" class="flex items-center gap-1.5 overflow-x-auto emoji-strip py-1"></div>
     </div>
 
-    <!-- Barra inferior de digitação totalmente flutuante -->
     <footer class="shrink-0 px-5 pt-2 pb-5 bg-gradient-to-t from-black/65 to-transparent">
       <div class="max-w-2xl mx-auto flex items-end gap-3">
         <button
@@ -415,55 +353,41 @@
     </footer>
   </main>
 
-  <!-- Painel de conversas individuais por e-mail + participantes da sala -->
   <div id="threads-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-md p-3 sm:p-4">
     <div class="w-full max-w-md max-h-[84dvh] rounded-3xl bg-slate-950/92 border border-white/15 p-5 flex flex-col gap-4">
       <div class="flex items-center justify-between shrink-0">
-        <div>
-          <h2 class="text-sm font-medium text-white">Conversas & participantes</h2>
-          <p class="text-[11px] text-white/55">Escolha um e-mail da sala ou abra uma conversa 1:1</p>
-        </div>
+        <h2 class="text-sm font-medium text-white">Conversas por e-mail</h2>
         <button id="close-threads-btn" type="button" class="text-xs text-white/65 hover:text-white">Fechar</button>
       </div>
 
-      <form id="new-thread-form" class="flex flex-col gap-2 shrink-0">
-        <div class="flex gap-2">
-          <input
-            id="new-thread-email"
-            type="email"
-            required
-            placeholder="E-mail da pessoa (ex: ana@email.com)"
-            class="flex-1 bg-white/5 border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-white/40 focus:outline-none focus:border-white/45"
-          />
-          <button
-            type="submit"
-            class="px-4 py-2 rounded-xl bg-white text-slate-950 text-xs font-medium hover:bg-white/90 transition shrink-0"
-          >
-            Conversar
-          </button>
-        </div>
+      <form id="new-thread-form" class="flex gap-2 shrink-0">
         <input
-          id="new-thread-name"
-          type="text"
-          maxlength="60"
-          placeholder="Nome opcional (se vazio, usa o e-mail)"
-          class="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-[11px] text-white placeholder-white/35 focus:outline-none focus:border-white/35"
+          id="new-thread-email"
+          type="email"
+          required
+          placeholder="E-mail da pessoa (ex: ana@email.com)"
+          class="flex-1 bg-white/5 border border-white/15 rounded-xl px-3 py-2 text-xs text-white placeholder-white/40 focus:outline-none focus:border-white/45"
         />
+        <button
+          type="submit"
+          class="px-4 py-2 rounded-xl bg-white text-slate-950 text-xs font-medium hover:bg-white/90 transition shrink-0"
+        >
+          Conversar
+        </button>
       </form>
 
       <div class="space-y-1.5 shrink-0">
-        <div class="text-[10px] uppercase tracking-wider text-white/45">Participantes registrados na sala</div>
+        <div class="text-[10px] uppercase tracking-wider text-white/45">E-mails na sala</div>
         <div id="participants-list" class="flex gap-2 overflow-x-auto pb-1"></div>
       </div>
 
       <div class="flex-1 overflow-y-auto space-y-1.5 pr-0.5">
-        <div class="text-[10px] uppercase tracking-wider text-white/45">Suas conversas individuais</div>
+        <div class="text-[10px] uppercase tracking-wider text-white/45">Conversas</div>
         <div id="threads-list" class="space-y-1.5"></div>
       </div>
     </div>
   </div>
 
-  <!-- Lightbox de zoom para miniaturas de fotos -->
   <div id="photo-lightbox" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 backdrop-blur-md p-4">
     <button
       id="close-lightbox-btn"
@@ -475,55 +399,6 @@
     <img id="lightbox-img" src="" alt="Zoom" class="max-w-full max-h-[88dvh] object-contain rounded-2xl shadow-2xl" />
   </div>
 
-  <!-- Modal de edição do meu perfil -->
-  <div id="profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-md p-4">
-    <div class="w-full max-w-sm rounded-3xl bg-slate-950/90 border border-white/15 p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-medium text-white">Meu perfil na sala</h2>
-        <button id="close-profile-btn" type="button" class="text-xs text-white/60 hover:text-white">Fechar</button>
-      </div>
-
-      <div class="flex items-center gap-4">
-        <img
-          id="profile-preview-img"
-          src="https://placehold.co/96x96/1e293b/f8fafc?text=EU"
-          alt="Preview"
-          onerror="this.src='https://placehold.co/96x96/1e293b/f8fafc?text=EU'"
-          class="w-14 h-14 rounded-full object-cover ring-1 ring-white/25"
-        />
-        <div class="flex-1 space-y-2">
-          <label class="inline-block px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs text-white cursor-pointer transition">
-            Escolher meu avatar
-            <input id="profile-photo-file" type="file" accept="image/*" class="hidden" />
-          </label>
-          <input
-            id="profile-photo-url"
-            type="url"
-            placeholder="Ou URL HTTPS do meu avatar"
-            class="w-full bg-white/5 border border-white/15 rounded-xl px-3 py-1.5 text-xs text-white placeholder-white/40 focus:outline-none"
-          />
-        </div>
-      </div>
-
-      <div class="space-y-3">
-        <div>
-          <label class="block text-[11px] text-white/60 mb-1">Seu nome (direita)</label>
-          <input id="profile-name-input" type="text" maxlength="60" class="w-full bg-white/5 border border-white/15 rounded-xl px-3 py-2 text-sm text-white focus:outline-none" />
-        </div>
-        <div>
-          <label class="block text-[11px] text-white/60 mb-1">Seu e-mail de participação (direita)</label>
-          <input id="profile-email-input" type="email" maxlength="120" class="w-full bg-white/5 border border-white/15 rounded-xl px-3 py-2 text-sm text-white focus:outline-none" />
-        </div>
-      </div>
-
-      <div class="flex items-center justify-between pt-2">
-        <button id="cancel-profile-btn" type="button" class="px-3.5 py-2 rounded-full text-xs text-white/65 hover:text-white">Cancelar</button>
-        <button id="save-profile-btn" type="button" class="px-4 py-2 rounded-full text-xs font-medium bg-white text-slate-950 hover:bg-white/90 transition">Salvar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal de papéis de parede -->
   <div id="wallpaper-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-md p-4">
     <div class="w-full max-w-sm rounded-3xl bg-slate-950/90 border border-white/15 p-5 space-y-4">
       <div class="flex items-center justify-between">
@@ -547,12 +422,13 @@
       onAuthStateChanged,
       signInWithEmailAndPassword,
       createUserWithEmailAndPassword,
-      signOut,
-      updateProfile
+      signOut
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore,
       collection,
+      query,
+      where,
       addDoc,
       doc,
       setDoc,
@@ -593,12 +469,12 @@
       };
 
       const LOCAL_KEYS = {
-        roomId: 'chat_float_room_v5',
-        meta: 'chat_float_meta_v5',
-        participants: 'chat_float_participants_v5',
-        threads: 'chat_float_threads_v5',
-        activeThreadId: 'chat_float_active_thread_v5',
-        messagesByThread: 'chat_float_messages_by_thread_v5'
+        roomId: 'chat_float_room_v7',
+        meta: 'chat_float_meta_v7',
+        participants: 'chat_float_participants_v7',
+        threads: 'chat_float_threads_v7',
+        activeThreadId: 'chat_float_active_thread_v7',
+        messagesByThread: 'chat_float_messages_by_thread_v7'
       };
 
       function normalizeEmail(email) {
@@ -618,27 +494,6 @@
         return `pair_${emailKey(pair[0])}__${emailKey(pair[1])}`;
       }
 
-      function makeDefaultMeta() {
-        return {
-          wallpaper: 'aurora',
-          customWallpaperDataUrl: null,
-          profiles: {
-            self: {
-              name: '',
-              email: '',
-              avatar: 'https://placehold.co/96x96/1e293b/f8fafc?text=EU'
-            }
-          }
-        };
-      }
-
-      function sanitizeAvatarForCloud(avatar) {
-        const val = String(avatar || '').trim();
-        if (!val) return null;
-        if (val.startsWith('https://') || val.startsWith('http://')) return val.slice(0, 2048);
-        return null;
-      }
-
       function loadJSON(key, fallback) {
         try {
           const raw = localStorage.getItem(key);
@@ -651,9 +506,7 @@
       function saveJSON(key, value) {
         try {
           localStorage.setItem(key, JSON.stringify(value));
-        } catch {
-          // Ignora falha de cota local (ex.: imagem base64 grande)
-        }
+        } catch {}
       }
 
       let roomId = (loadJSON(LOCAL_KEYS.roomId, 'sala-principal') || 'sala-principal').replace(/[^a-zA-Z0-9_-]/g, '') || 'sala-principal';
@@ -664,7 +517,7 @@
       let unsubThreads = null;
       let unsubMessages = null;
 
-      let metaState = makeDefaultMeta();
+      let metaState = { wallpaper: 'aurora', customWallpaperDataUrl: null, selfEmail: '' };
       let participants = [];
       let threads = [];
       let activeThreadId = null;
@@ -675,36 +528,28 @@
       let authMode = 'signin';
       let isSending = false;
 
-      // DOM refs
       const authScreen = document.getElementById('auth-screen');
       const tabSignin = document.getElementById('tab-signin');
       const tabSignup = document.getElementById('tab-signup');
-      const signupNameField = document.getElementById('signup-name-field');
       const authSubtitle = document.getElementById('auth-subtitle');
       const authForm = document.getElementById('auth-form');
-      const authNameInput = document.getElementById('auth-name');
       const authEmailInput = document.getElementById('auth-email');
       const authPasswordInput = document.getElementById('auth-password');
       const authRoomInput = document.getElementById('auth-room');
       const authError = document.getElementById('auth-error');
       const authSubmitBtn = document.getElementById('auth-submit-btn');
       const localEmailInput = document.getElementById('local-email-input');
-      const localNameInput = document.getElementById('local-name-input');
       const localPreviewBtn = document.getElementById('local-preview-btn');
 
       const appEl = document.getElementById('app');
       const wallpaperLayer = document.getElementById('wallpaper-layer');
 
-      const visitorAvatar = document.getElementById('visitor-avatar');
-      const visitorName = document.getElementById('visitor-name');
-      const visitorEmail = document.getElementById('visitor-email');
-      const selfAvatar = document.getElementById('self-avatar');
-      const selfName = document.getElementById('self-name');
-      const selfEmail = document.getElementById('self-email');
-
-      const edgeLeftName = document.getElementById('edge-left-name');
-      const edgeRightName = document.getElementById('edge-right-name');
+      const visitorEmailEl = document.getElementById('visitor-email');
+      const selfEmailEl = document.getElementById('self-email');
+      const edgeLeftEmail = document.getElementById('edge-left-email');
+      const edgeRightEmail = document.getElementById('edge-right-email');
       const threadsCountBadge = document.getElementById('threads-count-badge');
+
       const messagesScroll = document.getElementById('messages-scroll');
       const messagesList = document.getElementById('messages-list');
       const composer = document.getElementById('composer-editable');
@@ -722,7 +567,6 @@
       const threadsListEl = document.getElementById('threads-list');
       const newThreadForm = document.getElementById('new-thread-form');
       const newThreadEmailInput = document.getElementById('new-thread-email');
-      const newThreadNameInput = document.getElementById('new-thread-name');
 
       authRoomInput.value = roomId;
 
@@ -734,31 +578,41 @@
         showToast._t = setTimeout(() => {
           toastEl.classList.remove('opacity-100', 'translate-y-0');
           toastEl.classList.add('opacity-0', '-translate-y-2');
-        }, 2600);
+        }, 2800);
       }
 
       function nowTime() {
         return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
       }
 
-      function getSelfProfile() {
-        const prof = metaState.profiles?.self || makeDefaultMeta().profiles.self;
-        const fallbackEmail = normalizeEmail(currentUser?.email || '');
-        return {
-          ...prof,
-          email: normalizeEmail(prof.email || fallbackEmail)
-        };
+      function getSelfEmail() {
+        return normalizeEmail(metaState.selfEmail || currentUser?.email || '');
+      }
+
+      function resolvePeerEmail(thread, myEmail) {
+        if (!thread) return '';
+        if (Array.isArray(thread.members) && myEmail) {
+          const other = thread.members.map(normalizeEmail).find((e) => e && e !== myEmail);
+          if (other) return other;
+        }
+        return normalizeEmail(thread.peerEmail || '');
+      }
+
+      function getMyThreads() {
+        const myEmail = getSelfEmail();
+        const filtered = myEmail
+          ? threads.filter((t) => Array.isArray(t.members) ? t.members.map(normalizeEmail).includes(myEmail) : true)
+          : threads;
+
+        return filtered.map((t) => ({
+          ...t,
+          peerEmail: resolvePeerEmail(t, myEmail)
+        }));
       }
 
       function getActiveThread() {
         const myThreads = getMyThreads();
         return myThreads.find((t) => t.id === activeThreadId) || myThreads[0] || null;
-      }
-
-      function getMyThreads() {
-        const myEmail = normalizeEmail(getSelfProfile().email);
-        if (!myEmail) return threads;
-        return threads.filter((t) => Array.isArray(t.members) ? t.members.includes(myEmail) : true);
       }
 
       function applyWallpaper() {
@@ -771,24 +625,15 @@
       }
 
       function renderHeaderAndEdges() {
-        const selfProf = getSelfProfile();
+        const myEmail = getSelfEmail() || 'usuario@exemplo.com';
         const activeThread = getActiveThread();
+        const peerEmail = resolvePeerEmail(activeThread, myEmail) || 'aguardando@email.com';
         const myThreads = getMyThreads();
-        const fallbackSelfAvatar = makeDefaultMeta().profiles.self.avatar;
 
-        const peerEmail = activeThread?.peerEmail || 'aguardando@email.com';
-        const peerName = activeThread?.peerName || (activeThread ? peerEmail.split('@')[0] : 'Escolha um e-mail');
-
-        visitorAvatar.src = activeThread?.peerAvatar || `https://placehold.co/96x96/0f766e/f8fafc?text=${encodeURIComponent(peerEmail.slice(0, 2).toUpperCase())}`;
-        visitorName.textContent = peerName;
-        visitorEmail.textContent = activeThread ? peerEmail : 'Toque para abrir conversa 1:1';
-
-        selfAvatar.src = selfProf.avatar || fallbackSelfAvatar;
-        selfName.textContent = selfProf.name || (selfProf.email ? selfProf.email.split('@')[0] : 'Participante');
-        selfEmail.textContent = selfProf.email || '';
-
-        edgeLeftName.textContent = `${peerName} · ${peerEmail}`;
-        edgeRightName.textContent = `${selfProf.name || 'Você'} · ${selfProf.email || ''}`;
+        visitorEmailEl.textContent = activeThread ? peerEmail : 'Toque para informar um e-mail';
+        selfEmailEl.textContent = myEmail;
+        edgeLeftEmail.textContent = peerEmail;
+        edgeRightEmail.textContent = myEmail;
         threadsCountBadge.textContent = String(myThreads.length);
       }
 
@@ -799,7 +644,6 @@
         tabSignup.classList.toggle('is-active', isSignup);
         tabSignin.setAttribute('aria-selected', String(!isSignup));
         tabSignup.setAttribute('aria-selected', String(isSignup));
-        signupNameField.classList.toggle('hidden', !isSignup);
         authSubtitle.textContent = isSignup ? 'Cadastre seu e-mail para participar' : 'Informe seu e-mail para participar';
         authSubmitBtn.textContent = isSignup ? 'Cadastrar' : 'Entrar';
         authError.textContent = '';
@@ -817,7 +661,7 @@
           'auth/email-already-in-use': 'Este e-mail já está cadastrado.',
           'auth/weak-password': 'A senha deve ter pelo menos 6 caracteres.'
         };
-        return map[code] || 'Falha na autenticação. Verifique o Firebase Auth.';
+        return map[code] || 'Falha na autenticação.';
       }
 
       function metaDocRef() {
@@ -844,86 +688,57 @@
         return collection(db, 'rooms', roomId, 'threads', threadId, 'messages');
       }
 
-      async function registerParticipant(email, name = '', avatar = '') {
+      async function registerParticipant(email) {
         const cleanEmail = normalizeEmail(email);
         if (!isValidEmail(cleanEmail)) return null;
-        const fallbackAvatar = `https://placehold.co/96x96/0f766e/f8fafc?text=${encodeURIComponent(cleanEmail.slice(0, 2).toUpperCase())}`;
-        const localRecord = {
-          id: emailKey(cleanEmail),
-          email: cleanEmail,
-          name: (name || cleanEmail.split('@')[0]).slice(0, 80),
-          avatar: avatar || fallbackAvatar,
-          lastSeen: Date.now()
-        };
-
+        const record = { id: emailKey(cleanEmail), email: cleanEmail, lastSeen: Date.now() };
         const idx = participants.findIndex((p) => p.email === cleanEmail);
-        if (idx >= 0) {
-          participants[idx] = { ...participants[idx], ...localRecord };
-        } else {
-          participants.push(localRecord);
-        }
+        if (idx >= 0) participants[idx] = { ...participants[idx], ...record };
+        else participants.push(record);
         saveJSON(LOCAL_KEYS.participants, participants);
 
         if (!isLocalPreview && currentUser) {
           try {
-            const cloudRecord = {
-              ...localRecord,
-              avatar: sanitizeAvatarForCloud(avatar) || fallbackAvatar
-            };
-            await setDoc(participantDocRef(cleanEmail), cloudRecord, { merge: true });
+            await setDoc(participantDocRef(cleanEmail), record, { merge: true });
           } catch (err) {
             console.warn('Erro ao registrar participante:', err);
           }
         }
-        return localRecord;
+        return record;
       }
 
-      async function openPairThreadWithEmail(peerEmail, peerName = '', previewText = '', previewTime = '') {
-        const myEmail = normalizeEmail(getSelfProfile().email);
+      async function openPairThreadWithEmail(peerEmail, previewText = '', previewTime = '') {
+        const myEmail = getSelfEmail();
         const cleanPeerEmail = normalizeEmail(peerEmail);
-        if (!isValidEmail(myEmail)) {
-          showToast('Seu e-mail é obrigatório');
-          return null;
-        }
-        if (!isValidEmail(cleanPeerEmail)) {
+        if (!isValidEmail(myEmail) || !isValidEmail(cleanPeerEmail)) {
           showToast('Informe um e-mail válido');
           return null;
         }
 
-        await registerParticipant(cleanPeerEmail, peerName);
+        await registerParticipant(cleanPeerEmail);
 
         const threadId = pairThreadId(myEmail, cleanPeerEmail);
         const existing = threads.find((t) => t.id === threadId);
-        const cleanPeerName = (peerName || existing?.peerName || cleanPeerEmail.split('@')[0]).slice(0, 80);
-        const peerAvatar = existing?.peerAvatar || `https://placehold.co/96x96/0f766e/f8fafc?text=${encodeURIComponent(cleanPeerEmail.slice(0, 2).toUpperCase())}`;
-
         const record = {
           id: threadId,
           members: Array.from(new Set([myEmail, cleanPeerEmail])).sort(),
           peerEmail: cleanPeerEmail,
-          peerName: cleanPeerName,
-          peerAvatar,
           lastMessage: previewText !== '' ? previewText : (existing?.lastMessage || ''),
           lastTime: previewTime !== '' ? previewTime : (existing?.lastTime || ''),
           updatedAt: Date.now()
         };
 
-        if (existing) {
-          threads = threads.map((t) => (t.id === threadId ? { ...existing, ...record } : t));
-        } else {
-          threads.push(record);
-        }
+        if (existing) threads = threads.map((t) => (t.id === threadId ? { ...existing, ...record } : t));
+        else threads.push(record);
         threads.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         saveJSON(LOCAL_KEYS.threads, threads);
 
         if (!isLocalPreview && currentUser) {
           try {
-            await setDoc(threadDocRef(threadId), {
-              ...record,
-              peerAvatar: sanitizeAvatarForCloud(peerAvatar)
-            }, { merge: true });
+            await setDoc(threadDocRef(threadId), record, { merge: true });
           } catch (err) {
-            console.warn('Erro ao salvar conversa 1:1:', err);
+            console.warn('Erro ao criar conversa no Firestore:', err);
+            showToast('Sem permissão para criar conversa na nuvem');
           }
         }
         return record;
@@ -933,37 +748,20 @@
         const metaToSave = {
           wallpaper: WALLPAPERS[metaState.wallpaper] ? metaState.wallpaper : 'aurora',
           customWallpaperDataUrl: metaState.customWallpaperDataUrl || null,
-          profiles: {
-            self: { ...getSelfProfile() }
-          }
+          selfEmail: getSelfEmail()
         };
         saveJSON(LOCAL_KEYS.meta, metaToSave);
         applyWallpaper();
         renderHeaderAndEdges();
 
-        const selfProf = getSelfProfile();
-        if (isValidEmail(selfProf.email)) {
-          await registerParticipant(selfProf.email, selfProf.name, selfProf.avatar);
-        }
-
-        if (isLocalPreview || !currentUser) return;
-
-        const payload = {
-          wallpaper: metaToSave.wallpaper,
-          profiles: {
-            self: {
-              name: String(selfProf.name || selfProf.email?.split('@')[0] || 'Participante').slice(0, 80),
-              email: normalizeEmail(selfProf.email || '').slice(0, 160),
-              avatar: sanitizeAvatarForCloud(selfProf.avatar)
-            }
-          },
-          updatedBy: currentUser.uid
-        };
-
-        try {
-          await setDoc(metaDocRef(), payload, { merge: true });
-        } catch (err) {
-          console.warn('Firestore meta sync fallback:', err);
+        if (!isLocalPreview && currentUser) {
+          try {
+            await setDoc(metaDocRef(), {
+              wallpaper: metaToSave.wallpaper,
+              selfEmail: metaToSave.selfEmail,
+              updatedBy: currentUser.uid
+            }, { merge: true });
+          } catch {}
         }
       }
 
@@ -1012,7 +810,7 @@
             renderMessages();
           },
           (err) => {
-            console.warn('thread messages snapshot err:', err);
+            console.warn('Erro ao ler mensagens:', err);
             messages = messagesByThread[threadId] || [];
             renderMessages();
           }
@@ -1027,7 +825,7 @@
         attachThreadMessagesListener(activeThreadId);
       }
 
-      async function enterSession(email, name = '', avatar = '', localMode = false) {
+      async function enterSession(email, localMode = false) {
         const cleanEmail = normalizeEmail(email);
         if (!isValidEmail(cleanEmail)) {
           authError.textContent = 'Digite um e-mail válido para participar.';
@@ -1035,26 +833,18 @@
         }
 
         isLocalPreview = localMode;
-        const loadedMeta = loadJSON(LOCAL_KEYS.meta, makeDefaultMeta());
+        const loadedMeta = loadJSON(LOCAL_KEYS.meta, {});
         metaState = {
-          ...makeDefaultMeta(),
-          ...loadedMeta,
-          profiles: {
-            self: {
-              ...makeDefaultMeta().profiles.self,
-              ...(loadedMeta?.profiles?.self || {}),
-              name: (name || loadedMeta?.profiles?.self?.name || cleanEmail.split('@')[0]).slice(0, 80),
-              email: cleanEmail,
-              avatar: avatar || loadedMeta?.profiles?.self?.avatar || makeDefaultMeta().profiles.self.avatar
-            }
-          }
+          wallpaper: WALLPAPERS[loadedMeta.wallpaper] ? loadedMeta.wallpaper : 'aurora',
+          customWallpaperDataUrl: loadedMeta.customWallpaperDataUrl || null,
+          selfEmail: cleanEmail
         };
 
         participants = loadJSON(LOCAL_KEYS.participants, []);
         threads = loadJSON(LOCAL_KEYS.threads, []);
         messagesByThread = loadJSON(LOCAL_KEYS.messagesByThread, {});
 
-        await registerParticipant(cleanEmail, metaState.profiles.self.name, metaState.profiles.self.avatar);
+        await registerParticipant(cleanEmail);
         await syncMetaConfig();
 
         const myThreads = getMyThreads();
@@ -1085,24 +875,16 @@
           authError.textContent = 'Informe um e-mail válido.';
           return;
         }
-        const password = authPasswordInput.value;
-        const displayName = authNameInput.value.trim();
 
         authSubmitBtn.disabled = true;
         try {
           if (authMode === 'signup') {
-            const cred = await createUserWithEmailAndPassword(auth, email, password);
-            if (displayName) {
-              await updateProfile(cred.user, { displayName });
-            }
-            await enterSession(email, displayName || email.split('@')[0], cred.user.photoURL || '', false);
-            showToast('Conta criada e registrada na sala');
+            await createUserWithEmailAndPassword(auth, email, authPasswordInput.value);
           } else {
-            const cred = await signInWithEmailAndPassword(auth, email, password);
-            await enterSession(email, cred.user.displayName || email.split('@')[0], cred.user.photoURL || '', false);
-            showToast('Conectado');
+            await signInWithEmailAndPassword(auth, email, authPasswordInput.value);
           }
           authPasswordInput.value = '';
+          await enterSession(email, false);
         } catch (err) {
           authError.textContent = formatAuthError(err?.code);
         } finally {
@@ -1119,28 +901,20 @@
         }
         const email = normalizeEmail(localEmailInput.value);
         if (!isValidEmail(email)) {
-          authError.textContent = 'Digite seu e-mail para participar do chat.';
+          authError.textContent = 'Digite seu e-mail para participar.';
           localEmailInput.focus();
           return;
         }
-        const name = localNameInput.value.trim() || email.split('@')[0];
-        await enterSession(email, name, '', true);
-        showToast(`Participando como ${email}`);
+        await enterSession(email, true);
+        showToast(`${email} (apenas este aparelho)`);
       };
 
       function attachRoomListeners(user) {
         detachAllListeners();
-
         const userEmail = normalizeEmail(user.email || '');
-        const userName = user.displayName || userEmail.split('@')[0] || 'Participante';
+        metaState.selfEmail = userEmail;
 
         getDoc(metaDocRef()).then(async (snap) => {
-          const prevSelf = getSelfProfile();
-          metaState.profiles.self = {
-            name: prevSelf.name || userName,
-            email: userEmail || prevSelf.email,
-            avatar: prevSelf.avatar || user.photoURL || makeDefaultMeta().profiles.self.avatar
-          };
           if (snap.exists()) {
             const d = snap.data();
             if (!metaState.customWallpaperDataUrl) {
@@ -1153,75 +927,66 @@
           renderHeaderAndEdges();
         });
 
-        unsubMeta = onSnapshot(
-          metaDocRef(),
-          (snap) => {
-            if (!snap.exists()) return;
-            const d = snap.data();
-            if (!metaState.customWallpaperDataUrl) {
-              metaState.wallpaper = WALLPAPERS[d.wallpaper] ? d.wallpaper : 'aurora';
-            }
-            saveJSON(LOCAL_KEYS.meta, metaState);
-            applyWallpaper();
-            renderHeaderAndEdges();
-          },
-          (err) => console.warn('meta snapshot err:', err)
-        );
-
-        unsubParticipants = onSnapshot(
-          participantsColRef(),
-          (snap) => {
-            const list = [];
-            snap.forEach((docSnap) => list.push({ id: docSnap.id, ...docSnap.data() }));
-            list.sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
-            participants = list;
-            saveJSON(LOCAL_KEYS.participants, participants);
-            renderThreadsModal();
-          },
-          (err) => console.warn('participants snapshot err:', err)
-        );
-
-        unsubThreads = onSnapshot(
-          threadsColRef(),
-          (snap) => {
-            const list = [];
-            snap.forEach((docSnap) => list.push({ id: docSnap.id, ...docSnap.data() }));
-            list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-            threads = list;
-            saveJSON(LOCAL_KEYS.threads, threads);
-
-            const myThreads = getMyThreads();
-            if (!myThreads.some((t) => t.id === activeThreadId)) {
-              activeThreadId = myThreads[0]?.id || null;
-              saveJSON(LOCAL_KEYS.activeThreadId, activeThreadId);
-              attachThreadMessagesListener(activeThreadId);
-            }
-            renderHeaderAndEdges();
-            renderThreadsModal();
-          },
-          (err) => {
-            console.warn('threads snapshot err:', err);
-            threads = loadJSON(LOCAL_KEYS.threads, []);
-            renderHeaderAndEdges();
+        unsubMeta = onSnapshot(metaDocRef(), (snap) => {
+          if (!snap.exists()) return;
+          const d = snap.data();
+          if (!metaState.customWallpaperDataUrl) {
+            metaState.wallpaper = WALLPAPERS[d.wallpaper] ? d.wallpaper : 'aurora';
           }
-        );
+          saveJSON(LOCAL_KEYS.meta, metaState);
+          applyWallpaper();
+          renderHeaderAndEdges();
+        }, () => {});
+
+        unsubParticipants = onSnapshot(participantsColRef(), (snap) => {
+          const list = [];
+          snap.forEach((docSnap) => list.push({ id: docSnap.id, ...docSnap.data() }));
+          list.sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+          participants = list;
+          saveJSON(LOCAL_KEYS.participants, participants);
+          renderThreadsModal();
+        }, (err) => {
+          console.warn('Erro ao ler participantes:', err);
+        });
+
+        const threadsQuery = userEmail
+          ? query(threadsColRef(), where('members', 'array-contains', userEmail))
+          : threadsColRef();
+
+        unsubThreads = onSnapshot(threadsQuery, (snap) => {
+          const list = [];
+          snap.forEach((docSnap) => list.push({ id: docSnap.id, ...docSnap.data() }));
+          list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          threads = list;
+          saveJSON(LOCAL_KEYS.threads, threads);
+
+          const myThreads = getMyThreads();
+          if (!myThreads.some((t) => t.id === activeThreadId)) {
+            activeThreadId = myThreads[0]?.id || null;
+            saveJSON(LOCAL_KEYS.activeThreadId, activeThreadId);
+            attachThreadMessagesListener(activeThreadId);
+          } else if (!unsubMessages && activeThreadId) {
+            attachThreadMessagesListener(activeThreadId);
+          }
+          renderHeaderAndEdges();
+          renderThreadsModal();
+        }, (err) => {
+          console.warn('Erro ao ler conversas:', err);
+          showToast('Firestore bloqueou leitura das conversas');
+          threads = loadJSON(LOCAL_KEYS.threads, []);
+          renderHeaderAndEdges();
+        });
       }
 
       onAuthStateChanged(auth, async (user) => {
         currentUser = user;
         if (user) {
           isLocalPreview = false;
-          const userEmail = normalizeEmail(user.email || '');
-          metaState.profiles.self = {
-            ...getSelfProfile(),
-            name: user.displayName || getSelfProfile().name || userEmail.split('@')[0],
-            email: userEmail,
-            avatar: getSelfProfile().avatar || user.photoURL || makeDefaultMeta().profiles.self.avatar
-          };
+          metaState.selfEmail = normalizeEmail(user.email || '');
           authScreen.classList.add('hidden');
           appEl.classList.remove('hidden');
           attachRoomListeners(user);
-          await registerParticipant(userEmail, metaState.profiles.self.name, metaState.profiles.self.avatar);
+          await registerParticipant(metaState.selfEmail);
         } else if (!isLocalPreview) {
           detachAllListeners();
           appEl.classList.add('hidden');
@@ -1230,7 +995,7 @@
       });
 
       function renderThreadsModal() {
-        const myEmail = normalizeEmail(getSelfProfile().email);
+        const myEmail = getSelfEmail();
         const others = participants.filter((p) => normalizeEmail(p.email) !== myEmail);
         const myThreads = getMyThreads();
 
@@ -1238,7 +1003,7 @@
         if (!others.length) {
           const emptyP = document.createElement('span');
           emptyP.className = 'text-[11px] text-white/40';
-          emptyP.textContent = 'Nenhum outro e-mail registrado ainda.';
+          emptyP.textContent = 'Nenhum outro e-mail ainda.';
           participantsListEl.appendChild(emptyP);
         } else {
           others.forEach((p) => {
@@ -1247,11 +1012,10 @@
             chip.className = 'shrink-0 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-[11px] text-white transition';
             chip.textContent = p.email;
             chip.onclick = async () => {
-              const t = await openPairThreadWithEmail(p.email, p.name);
+              const t = await openPairThreadWithEmail(p.email);
               if (t) {
                 await selectThread(t.id);
                 closeThreadsModal();
-                showToast(`Conversa com ${p.email}`);
               }
             };
             participantsListEl.appendChild(chip);
@@ -1262,7 +1026,7 @@
         if (!myThreads.length) {
           const emptyT = document.createElement('div');
           emptyT.className = 'text-xs text-white/45 py-4 text-center';
-          emptyT.textContent = 'Digite um e-mail acima para iniciar sua primeira conversa individual.';
+          emptyT.textContent = 'Digite um e-mail acima para conversar.';
           threadsListEl.appendChild(emptyT);
           return;
         }
@@ -1271,45 +1035,31 @@
           const isActive = t.id === activeThreadId;
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = `w-full flex items-center gap-3 p-3 rounded-2xl text-left border transition ${
+          btn.className = `w-full flex items-center justify-between gap-3 p-3 rounded-2xl text-left border transition ${
             isActive ? 'bg-white/15 border-white/35' : 'bg-white/5 border-white/10 hover:bg-white/10'
           }`;
 
-          const avatar = document.createElement('img');
-          avatar.src = t.peerAvatar || makeDefaultMeta().profiles.self.avatar;
-          avatar.alt = t.peerEmail;
-          avatar.className = 'w-10 h-10 rounded-full object-cover shrink-0';
-
-          const info = document.createElement('div');
-          info.className = 'min-w-0 flex-1';
-
-          const topRow = document.createElement('div');
-          topRow.className = 'flex items-center justify-between gap-2';
-
-          const nameEl = document.createElement('span');
-          nameEl.className = 'text-xs font-medium text-white truncate';
-          nameEl.textContent = t.peerName || t.peerEmail;
-
-          const timeEl = document.createElement('span');
-          timeEl.className = 'text-[10px] text-white/45 shrink-0';
-          timeEl.textContent = t.lastTime || '';
+          const left = document.createElement('div');
+          left.className = 'min-w-0 flex-1';
 
           const emailEl = document.createElement('div');
-          emailEl.className = 'text-[11px] text-cyan-200/80 truncate';
-          emailEl.textContent = t.peerEmail;
+          emailEl.className = 'text-xs font-medium text-cyan-200/90 truncate';
+          emailEl.textContent = resolvePeerEmail(t, myEmail);
 
           const previewEl = document.createElement('div');
           previewEl.className = 'text-[11px] text-white/55 truncate mt-0.5';
           previewEl.textContent = t.lastMessage || 'Sem mensagens ainda';
 
-          topRow.append(nameEl, timeEl);
-          info.append(topRow, emailEl, previewEl);
-          btn.append(avatar, info);
+          const timeEl = document.createElement('span');
+          timeEl.className = 'text-[10px] text-white/45 shrink-0';
+          timeEl.textContent = t.lastTime || '';
+
+          left.append(emailEl, previewEl);
+          btn.append(left, timeEl);
 
           btn.onclick = async () => {
             await selectThread(t.id);
             closeThreadsModal();
-            showToast(`Conversa: ${t.peerEmail}`);
           };
 
           threadsListEl.appendChild(btn);
@@ -1341,14 +1091,11 @@
           showToast('E-mail inválido');
           return;
         }
-        const name = newThreadNameInput.value.trim();
-        const thread = await openPairThreadWithEmail(email, name);
+        const thread = await openPairThreadWithEmail(email);
         if (thread) {
           newThreadEmailInput.value = '';
-          newThreadNameInput.value = '';
           await selectThread(thread.id);
           closeThreadsModal();
-          showToast(`Conversa aberta: ${email}`);
         }
       };
 
@@ -1358,20 +1105,19 @@
         const sender = normalizeEmail(msg.senderEmail);
         if (sender && myEmail) return sender === myEmail;
         if (sender && peerEmail) return sender !== peerEmail;
-        if (currentUser?.uid && msg.uid && !isLocalPreview) return msg.uid === currentUser.uid;
         return true;
       }
 
       function renderMessages() {
         messagesList.innerHTML = '';
-        const myEmail = normalizeEmail(getSelfProfile().email || currentUser?.email || '');
+        const myEmail = getSelfEmail();
         const activeThread = getActiveThread();
-        const peerEmail = normalizeEmail(activeThread?.peerEmail || '');
+        const peerEmail = resolvePeerEmail(activeThread, myEmail);
 
         if (!activeThread) {
           const empty = document.createElement('div');
-          empty.className = 'text-center text-xs text-white/45 py-12 floating-text space-y-2';
-          empty.innerHTML = '<div>Nenhuma conversa individual aberta.</div><div class="text-[11px] text-white/35">Toque em "Conversas" no topo para informar o e-mail de quem você quer chamar.</div>';
+          empty.className = 'text-center text-xs text-white/45 py-12 floating-text';
+          empty.textContent = 'Toque em "Conversas" para informar o e-mail da pessoa.';
           messagesList.appendChild(empty);
           return;
         }
@@ -1379,7 +1125,7 @@
         if (!messages.length) {
           const empty = document.createElement('div');
           empty.className = 'text-center text-xs text-white/40 py-10 floating-text';
-          empty.textContent = `Conversa individual com ${activeThread.peerEmail}`;
+          empty.textContent = peerEmail;
           messagesList.appendChild(empty);
           return;
         }
@@ -1390,10 +1136,11 @@
           row.className = `flex flex-col max-w-[82%] ${isOutgoing ? 'ml-auto items-end' : 'mr-auto items-start'}`;
 
           const metaLine = document.createElement('div');
-          metaLine.className = `text-[10px] tracking-wider mb-0.5 floating-text flex items-center gap-2 ${
+          metaLine.className = `text-[10px] tracking-wider mb-0.5 floating-text ${
             isOutgoing ? 'text-white/55' : 'text-cyan-200/75'
           }`;
-          metaLine.textContent = `${msg.senderEmail ? `${msg.senderEmail} · ` : ''}${msg.time || ''}${msg.edited ? ' · editada' : ''}`;
+          const labelEmail = normalizeEmail(msg.senderEmail) || (isOutgoing ? myEmail : peerEmail);
+          metaLine.textContent = `${labelEmail}${msg.time ? ` · ${msg.time}` : ''}${msg.edited ? ' · editada' : ''}`;
           row.appendChild(metaLine);
 
           if (editingMessageId === msg.id) {
@@ -1415,21 +1162,16 @@
             delBtn.onclick = async () => {
               editingMessageId = null;
               if (isLocalPreview || !currentUser || String(msg.id).startsWith('fallback-')) {
-                const updatedList = (messagesByThread[activeThreadId] || []).filter((m) => m.id !== msg.id);
-                messagesByThread[activeThreadId] = updatedList;
-                messages = updatedList;
+                const updated = (messagesByThread[activeThread.id] || []).filter((m) => m.id !== msg.id);
+                messagesByThread[activeThread.id] = updated;
+                messages = updated;
                 saveJSON(LOCAL_KEYS.messagesByThread, messagesByThread);
                 renderMessages();
-                showToast('Mensagem excluída');
                 return;
               }
               try {
-                await deleteDoc(doc(db, 'rooms', roomId, 'threads', activeThreadId, 'messages', msg.id));
-                showToast('Mensagem excluída');
-              } catch (err) {
-                console.error(err);
-                showToast('Erro ao excluir');
-              }
+                await deleteDoc(doc(db, 'rooms', roomId, 'threads', activeThread.id, 'messages', msg.id));
+              } catch {}
             };
 
             const cancelBtn = document.createElement('button');
@@ -1447,32 +1189,24 @@
             saveBtn.className = 'text-white font-semibold';
             saveBtn.onclick = async () => {
               const nextText = ta.value.trim();
-              if (!nextText && !msg.image && !msg.fileUrl) {
-                showToast('Mensagem vazia');
-                return;
-              }
+              if (!nextText && !msg.image && !msg.fileUrl) return;
               editingMessageId = null;
               if (isLocalPreview || !currentUser || String(msg.id).startsWith('fallback-')) {
-                const updatedList = (messagesByThread[activeThreadId] || []).map((m) =>
+                const updated = (messagesByThread[activeThread.id] || []).map((m) =>
                   m.id === msg.id ? { ...m, text: nextText, edited: true } : m
                 );
-                messagesByThread[activeThreadId] = updatedList;
-                messages = updatedList;
+                messagesByThread[activeThread.id] = updated;
+                messages = updated;
                 saveJSON(LOCAL_KEYS.messagesByThread, messagesByThread);
                 renderMessages();
-                showToast('Mensagem editada');
                 return;
               }
               try {
-                await updateDoc(doc(db, 'rooms', roomId, 'threads', activeThreadId, 'messages', msg.id), {
+                await updateDoc(doc(db, 'rooms', roomId, 'threads', activeThread.id, 'messages', msg.id), {
                   text: nextText,
                   edited: true
                 });
-                showToast('Mensagem editada');
-              } catch (err) {
-                console.error(err);
-                showToast('Erro ao editar');
-              }
+              } catch {}
             };
 
             actions.append(delBtn, cancelBtn, saveBtn);
@@ -1485,11 +1219,10 @@
 
           if (msg.text) {
             const textEl = document.createElement('div');
-            textEl.className = `text-[15px] leading-relaxed text-white floating-text cursor-pointer hover:opacity-90 break-words ${
-              isOutgoing ? 'text-right' : 'text-left text-cyan-50'
+            textEl.className = `text-[15px] leading-relaxed floating-text cursor-pointer hover:opacity-90 break-words ${
+              isOutgoing ? 'text-right text-white' : 'text-left text-cyan-50'
             }`;
             textEl.textContent = msg.text;
-            textEl.title = 'Toque para editar ou excluir';
             textEl.onclick = () => {
               editingMessageId = msg.id;
               renderMessages();
@@ -1523,22 +1256,22 @@
 
       async function sendPayload({ text = '', image = null, fileName = null, fileUrl = null, fileType = null, side = 'outgoing', senderEmail = null }) {
         const cleanText = (text || '').trim();
-        if (!cleanText && !image && !fileUrl) return;
+        if (!cleanText && !image && !fileUrl) return false;
 
         let activeThread = getActiveThread();
         if (!activeThread) {
           openThreadsModal();
-          showToast('Abra uma conversa por e-mail primeiro');
+          showToast('Informe o e-mail da pessoa');
           return false;
         }
 
-        const selfEmail = normalizeEmail(getSelfProfile().email || currentUser?.email || '');
+        const myEmail = getSelfEmail();
+        const peerEmail = resolvePeerEmail(activeThread, myEmail);
         const time = nowTime();
-
         const record = {
           uid: currentUser?.uid || 'local-user',
-          senderEmail: normalizeEmail(senderEmail || (side === 'incoming' ? activeThread.peerEmail : selfEmail)),
-          recipientEmail: normalizeEmail(side === 'incoming' ? selfEmail : activeThread.peerEmail),
+          senderEmail: normalizeEmail(senderEmail || (side === 'incoming' ? peerEmail : myEmail)),
+          recipientEmail: normalizeEmail(side === 'incoming' ? myEmail : peerEmail),
           threadId: activeThread.id,
           side,
           text: cleanText,
@@ -1552,7 +1285,7 @@
         if (fileType) record.fileType = String(fileType).slice(0, 120);
 
         const preview = cleanText || (image ? '📷 Foto' : `📎 ${fileName || 'Arquivo'}`);
-        activeThread = await openPairThreadWithEmail(activeThread.peerEmail, activeThread.peerName, preview, time) || activeThread;
+        activeThread = await openPairThreadWithEmail(peerEmail, preview, time) || activeThread;
         activeThreadId = activeThread.id;
         saveJSON(LOCAL_KEYS.activeThreadId, activeThreadId);
 
@@ -1569,15 +1302,14 @@
         try {
           await addDoc(threadMessagesColRef(activeThread.id), record);
           return true;
-        } catch (err) {
-          console.error('Erro ao enviar no Firestore:', err);
+        } catch {
           const list = messagesByThread[activeThread.id] || [];
           list.push({ id: `fallback-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`, ...record });
           messagesByThread[activeThread.id] = list;
           messages = list;
           saveJSON(LOCAL_KEYS.messagesByThread, messagesByThread);
           renderMessages();
-          showToast('Sem permissão na nuvem: salvo localmente');
+          showToast('Salvo localmente (verifique regras do Firestore)');
           return true;
         }
       }
@@ -1588,7 +1320,7 @@
         if (!text) return;
         if (!getActiveThread()) {
           openThreadsModal();
-          showToast('Escolha ou informe o e-mail da pessoa');
+          showToast('Informe o e-mail da pessoa');
           return;
         }
         isSending = true;
@@ -1627,33 +1359,27 @@
           const isImage = file.type.startsWith('image/');
           if (isImage && dataUrl.length <= 700000) {
             await sendPayload({ text: '', image: dataUrl, fileName: file.name, fileType: file.type, side: 'outgoing' });
-          } else if (dataUrl.startsWith('https://')) {
-            await sendPayload({ text: '', fileName: file.name, fileUrl: dataUrl, fileType: file.type, side: 'outgoing' });
           } else {
             await sendPayload({ text: `Arquivo: ${file.name}`, fileName: file.name, fileUrl: dataUrl, fileType: file.type, side: 'outgoing' });
           }
         }
         fileInput.value = '';
-        if (files.length) showToast('Enviado');
       };
 
-      // Simular recebimento na conversa individual ativa
       document.getElementById('simulate-receive-btn').onclick = async () => {
         const activeThread = getActiveThread();
         if (!activeThread) {
           openThreadsModal();
-          showToast('Abra uma conversa por e-mail primeiro');
           return;
         }
-        const sampleThumb = 'https://placehold.co/240x240/0f766e/f8fafc?text=Foto';
+        const peerEmail = resolvePeerEmail(activeThread, getSelfEmail());
         await sendPayload({
-          senderEmail: activeThread.peerEmail,
+          senderEmail: peerEmail,
           side: 'incoming',
-          text: `Oi! Mensagem de ${activeThread.peerEmail} — toque na foto para ampliar.`,
-          image: sampleThumb,
+          text: `Oi de ${peerEmail}`,
+          image: 'https://placehold.co/240x240/0f766e/f8fafc?text=Foto',
           fileName: 'recebida.png'
         });
-        showToast(`Recebido de ${activeThread.peerEmail}`);
       };
 
       function insertEmojiAtComposer(emoji) {
@@ -1673,7 +1399,6 @@
         }
       }
 
-      // Emojis flutuantes
       function renderEmojis() {
         emojiCategoriesEl.innerHTML = '';
         Object.keys(EMOJI_CATEGORIES).forEach((cat) => {
@@ -1705,7 +1430,6 @@
         if (hidden) renderEmojis();
       };
 
-      // Lightbox
       const lightbox = document.getElementById('photo-lightbox');
       const lightboxImg = document.getElementById('lightbox-img');
       function openLightbox(src) {
@@ -1724,77 +1448,6 @@
         }
       };
 
-      // Perfil modal
-      const profileModal = document.getElementById('profile-modal');
-      const profilePreviewImg = document.getElementById('profile-preview-img');
-      const profilePhotoUrl = document.getElementById('profile-photo-url');
-      const profileNameInput = document.getElementById('profile-name-input');
-      const profileEmailInput = document.getElementById('profile-email-input');
-      const saveProfileBtn = document.getElementById('save-profile-btn');
-
-      function closeProfileModal() {
-        profileModal.classList.add('hidden');
-        profileModal.classList.remove('flex');
-      }
-
-      document.getElementById('open-profile-btn').onclick = () => {
-        const selfProf = getSelfProfile();
-        profilePreviewImg.src = selfProf.avatar || makeDefaultMeta().profiles.self.avatar;
-        profilePhotoUrl.value = (selfProf.avatar || '').startsWith('https://') ? selfProf.avatar : '';
-        profileNameInput.value = selfProf.name || '';
-        profileEmailInput.value = selfProf.email || '';
-        profileModal.classList.remove('hidden');
-        profileModal.classList.add('flex');
-      };
-      document.getElementById('close-profile-btn').onclick = closeProfileModal;
-      document.getElementById('cancel-profile-btn').onclick = closeProfileModal;
-
-      document.getElementById('profile-photo-file').onchange = async (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        const dataUrl = await readFile(file);
-        if (dataUrl) {
-          profilePreviewImg.src = dataUrl;
-          profilePhotoUrl.value = '';
-        }
-      };
-      profilePhotoUrl.oninput = () => {
-        if (profilePhotoUrl.value.trim()) profilePreviewImg.src = profilePhotoUrl.value.trim();
-      };
-
-      saveProfileBtn.onclick = async () => {
-        const nextEmail = normalizeEmail(profileEmailInput.value);
-        if (!isValidEmail(nextEmail)) {
-          showToast('Informe um e-mail válido');
-          return;
-        }
-        const nextName = (profileNameInput.value.trim() || nextEmail.split('@')[0]).slice(0, 80);
-        const typedUrl = profilePhotoUrl.value.trim();
-        const nextAvatar = typedUrl || profilePreviewImg.src || makeDefaultMeta().profiles.self.avatar;
-
-        saveProfileBtn.disabled = true;
-        try {
-          metaState.profiles.self = {
-            name: nextName,
-            email: nextEmail,
-            avatar: nextAvatar
-          };
-          if (currentUser && nextName) {
-            try { await updateProfile(currentUser, { displayName: nextName }); } catch {}
-          }
-          await syncMetaConfig();
-          const myThreads = getMyThreads();
-          activeThreadId = myThreads[0]?.id || null;
-          saveJSON(LOCAL_KEYS.activeThreadId, activeThreadId);
-          attachThreadMessagesListener(activeThreadId);
-          closeProfileModal();
-          showToast('Perfil salvo');
-        } finally {
-          saveProfileBtn.disabled = false;
-        }
-      };
-
-      // Papéis de parede modal
       const wallpaperModal = document.getElementById('wallpaper-modal');
       const wallpaperPresetsEl = document.getElementById('wallpaper-presets');
 
@@ -1835,31 +1488,22 @@
           await syncMetaConfig();
           wallpaperModal.classList.add('hidden');
           wallpaperModal.classList.remove('flex');
-          showToast('Papel de parede aplicado');
         }
       };
 
-      // Logout / Trocar e-mail
       document.getElementById('logout-header-btn').onclick = async () => {
         isLocalPreview = false;
         detachAllListeners();
         try { await signOut(auth); } catch {}
         appEl.classList.add('hidden');
         authScreen.classList.remove('hidden');
-        showToast('Digite o e-mail para entrar');
       };
 
-      // Inicialização visual
-      const loadedInitMeta = loadJSON(LOCAL_KEYS.meta, makeDefaultMeta());
+      const loadedInitMeta = loadJSON(LOCAL_KEYS.meta, {});
       metaState = {
-        ...makeDefaultMeta(),
-        ...loadedInitMeta,
-        profiles: {
-          self: {
-            ...makeDefaultMeta().profiles.self,
-            ...(loadedInitMeta?.profiles?.self || {})
-          }
-        }
+        wallpaper: WALLPAPERS[loadedInitMeta.wallpaper] ? loadedInitMeta.wallpaper : 'aurora',
+        customWallpaperDataUrl: loadedInitMeta.customWallpaperDataUrl || null,
+        selfEmail: normalizeEmail(loadedInitMeta.selfEmail || '')
       };
       participants = loadJSON(LOCAL_KEYS.participants, []);
       threads = loadJSON(LOCAL_KEYS.threads, []);
